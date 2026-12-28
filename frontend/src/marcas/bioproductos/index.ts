@@ -7,6 +7,10 @@ import './tema.css';
 export const marca: Marca = {
     id: 'bioproductos', ia: 'Bio Productos AI', nombre: 'Bio Productos', corto: 'Bio Productos', web: 'bioproductos.com.ar',
     logoClaro, logoOscuro, emblema, colorPrincipal: '#00813A', etiquetaAI: true,
+    menuArriba: [
+        { id: 'home', label: 'Inicio' }, { id: 'acciones', label: 'Aprobar' }, { id: 'cotizador', label: 'Cotizador' },
+        { id: 'facturacion', label: 'Facturación' }, { id: 'seguimientos', label: 'Clientes' },
+    ],
     modulos: { publicidad: false, whatsapp: false, notion: false }, facturacion: 'arca', proveedoresPorApi: false,
     ejemplosChat: [
         '¿Qué tengo pendiente hoy?',

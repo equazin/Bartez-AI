@@ -11,6 +11,8 @@ export interface Marca {
     emblema: string;            // el botón redondo del chat y el centro del mapa
     colorPrincipal: string;
     etiquetaAI: boolean;        // muestra "AI" al lado del logo
+    // Menú arriba en vez de al costado: estas secciones a la vista y el resto en "Más".
+    menuArriba?: Array<{ id: string; label: string }>;
     modulos: { publicidad: boolean; whatsapp: boolean; notion: boolean };
     facturacion: 'asimov' | 'arca';
     proveedoresPorApi: boolean; // false = lista de precios propia

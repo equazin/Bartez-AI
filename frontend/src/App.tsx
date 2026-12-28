@@ -51,6 +51,10 @@ const GRUPOS: Array<{ titulo: string; items: Array<{ id: Tab; label: string; con
     .map((g) => ({ ...g, items: g.items.filter((i) => marca.modulos[i.id as keyof typeof marca.modulos] !== false) }))
     .filter((g) => g.items.length > 0);
 
+// Con menú arriba, lo que no está a la vista va en "Más".
+const ARRIBA = marca.menuArriba;
+const EN_MAS = GRUPOS.flatMap((g) => g.items).filter((i) => !ARRIBA?.some((a) => a.id === i.id));
+
 const TABS_VALIDAS = new Set<string>(GRUPOS.flatMap((g) => g.items.map((i) => i.id)));
 type Tema = 'sistema' | 'claro' | 'oscuro';
 const ETIQUETA_TEMA: Record<Tema, string> = { sistema: 'Tema: automático', claro: 'Tema: claro', oscuro: 'Tema: oscuro' };
@@ -124,6 +128,20 @@ export function App() {
 
     useEffect(() => { aplicarTema(tema); guardar('bartez_tema', tema); }, [tema]);
 
+    // En el celular el menú de arriba se corre: deja a la vista la sección abierta.
+    useEffect(() => { if (ARRIBA) document.querySelector('.tope-nav .activo')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [tab]);
+
+    // "Más" se cierra con Escape o tocando afuera.
+    useEffect(() => {
+        if (!ARRIBA || !menuAbierto) return;
+        const cerrar = (e: Event) => {
+            if (e instanceof KeyboardEvent ? e.key === 'Escape' : !(e.target as Element).closest?.('.tope-mas')) setMenuAbierto(false);
+        };
+        document.addEventListener('mousedown', cerrar);
+        document.addEventListener('keydown', cerrar);
+        return () => { document.removeEventListener('mousedown', cerrar); document.removeEventListener('keydown', cerrar); };
+    }, [menuAbierto]);
+
     const listo = !!auth && (!auth.requerida || auth.valido);
     const cargarContadores = useCallback(async () => {
         try {
@@ -174,12 +192,38 @@ export function App() {
     const siguienteTema: Record<Tema, Tema> = { sistema: 'claro', claro: 'oscuro', oscuro: 'sistema' };
 
     return (
-        <div className="shell">
-            <div className="barra-movil">
+        <div className={ARRIBA ? `shell arriba ver-${tab}` : "shell"}>
+            {ARRIBA && (
+                <header className="tope">
+                    <Marca />
+                    <nav className="tope-nav" aria-label="Menú principal">
+                        {ARRIBA.map((it) => (
+                            <button key={it.id} className={tab === it.id ? 'activo' : ''} aria-current={tab === it.id ? 'page' : undefined} onClick={() => setTab(it.id)}>
+                                {it.label}{it.id === 'acciones' && contadores.tu_ok > 0 && <span className="tope-num">{contadores.tu_ok}</span>}
+                            </button>
+                        ))}
+                    </nav>
+                    <div className="tope-mas">
+                        <button className={EN_MAS.some((i) => i.id === tab) ? 'activo' : ''} aria-expanded={menuAbierto} aria-controls="tope-lista" onClick={() => setMenuAbierto((v) => !v)}>
+                            {EN_MAS.find((i) => i.id === tab)?.label ?? 'Más'}
+                            <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+                        </button>
+                        {menuAbierto && (
+                            <div id="tope-lista" className="tope-lista">
+                                {EN_MAS.map((it) => <button key={it.id} className={tab === it.id ? 'activo' : ''} aria-current={tab === it.id ? 'page' : undefined} onClick={() => setTab(it.id)}>{it.label}</button>)}
+                                <hr />
+                                <button onClick={() => setTema(siguienteTema[tema])}>{ETIQUETA_TEMA[tema]}</button>
+                                {auth.requerida && <button onClick={logout}>Salir</button>}
+                            </div>
+                        )}
+                    </div>
+                </header>
+            )}
+            {!ARRIBA && <div className="barra-movil">
                 <Marca />
-            </div>
+            </div>}
 
-            <aside className={`lateral ${menuAbierto ? 'abierto' : ''}`} aria-label="Menú principal">
+            {!ARRIBA && <aside className={`lateral ${menuAbierto ? 'abierto' : ''}`} aria-label="Menú principal">
                 <Marca />
                 <nav>
                     {GRUPOS.map((g) => (
@@ -206,7 +250,7 @@ export function App() {
                     <button className="nav-item" onClick={() => setTema(siguienteTema[tema])}>{ETIQUETA_TEMA[tema]}</button>
                     {auth.requerida && <button className="nav-item" onClick={logout}>Salir</button>}
                 </div>
-            </aside>
+            </aside>}
 
             <main className="contenido">
                 {tab === 'home' && <Home irA={(t) => setTab(t)} />}
@@ -224,7 +268,7 @@ export function App() {
             </main>
 
             {/* Celular: lo que se usa todos los días, al alcance del pulgar. */}
-            <nav className="nav-inferior" aria-label="Accesos rápidos">
+            {!ARRIBA && <nav className="nav-inferior" aria-label="Accesos rápidos">
                 {([
                     ['home', 'Inicio', '⌂'],
                     ['acciones', 'Aprobar', '✓'],
@@ -242,7 +286,7 @@ export function App() {
                     <span>Más</span>
                     {contadores.whatsapp > 0 && <span className="ni-punto" aria-label="hay WhatsApp sin responder" />}
                 </button>
-            </nav>
+            </nav>}
 
             {/* El chat está a mano en todas las pantallas (menos en la suya). */}
             {tab !== 'chat' && <Chat modo="barra" alAbrirChat={() => setTab('chat')} />}
