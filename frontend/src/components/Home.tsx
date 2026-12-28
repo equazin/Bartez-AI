@@ -280,9 +280,9 @@ function PanelHoy({ r, irA }: { r: ResumenHoy; irA: (t: IrA) => void }) {
     return (
         <section className="g-detalle g-hoy" aria-label="El plan de hoy">
             <div className="g-det-cab">
-                <div className="g-det-titulo"><h2>El plan de hoy</h2><span>{r.prioridades ? `Armado ${diaCorto(r.prioridades.fecha)} a las ${hora(r.prioridades.fecha)}` : 'Lo arma el asistente de Notion a las 8:30, 13 y 18 h'}</span></div>
+                <div className="g-det-titulo"><h2>{marca.modulos.notion ? 'El plan de hoy' : 'Hoy'}</h2><span>{!marca.modulos.notion ? 'Lo que espera una respuesta tuya' : r.prioridades ? `Armado ${diaCorto(r.prioridades.fecha)} a las ${hora(r.prioridades.fecha)}` : 'Lo arma el asistente de Notion a las 8:30, 13 y 18 h'}</span></div>
             </div>
-            {prioridades.length === 0 ? (
+            {!marca.modulos.notion ? null : prioridades.length === 0 ? (
                 <p className="g-det-vacio">Todavía no hay plan. <button className="enlace" onClick={() => irA('notion')}>Pedirlo ahora</button></p>
             ) : (
                 <ol className="g-plan">
@@ -292,7 +292,7 @@ function PanelHoy({ r, irA }: { r: ResumenHoy; irA: (t: IrA) => void }) {
                 </ol>
             )}
             <div className="g-hoy-chips">
-                <button className="g-b" onClick={() => irA('whatsapp')} disabled={!wa.length}><strong>{wa.length}</strong> WhatsApp sin responder</button>
+                {marca.modulos.whatsapp && <button className="g-b" onClick={() => irA('whatsapp')} disabled={!wa.length}><strong>{wa.length}</strong> WhatsApp sin responder</button>}
                 <button className="g-b" onClick={() => irA('acciones')} disabled={!correos.length}><strong>{correos.length}</strong> {correos.length === 1 ? 'correo' : 'correos'} sin respuesta</button>
                 {tareasHoy.length > 0 && <button className="g-b" onClick={() => irA('notion')}><strong>{tareasHoy.length}</strong> {tareasHoy.length === 1 ? 'tarea' : 'tareas'} para hoy</button>}
             </div>

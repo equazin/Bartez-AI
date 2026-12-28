@@ -34,6 +34,10 @@ const LUGAR: Record<AreaMapa | 'notion', { ang: number; abanico: number }> = {
     publicidad: { ang: 62, abanico: 55 },
     notion: { ang: 116, abanico: 116 },
     whatsapp: { ang: 166, abanico: 170 },
+    // Sin publicidad, Notion ni WhatsApp quedan cuatro: se reparten en las esquinas.
+    ...(!marca.modulos.publicidad && !marca.modulos.notion && !marca.modulos.whatsapp
+        ? { cotizador: { ang: -38, abanico: -30 }, correo: { ang: 38, abanico: 35 }, seguimientos: { ang: 142, abanico: 145 } }
+        : {}),
 };
 
 const rad = (g: number) => (g * Math.PI) / 180;
@@ -99,12 +103,12 @@ export function MapaNegocio({ mapa, tareasNotion, seleccion, elegir, soloUrgente
     const svgRef = useRef<SVGSVGElement>(null);
 
     const hubs = useMemo(() => {
-        const lista: Array<{ area: AreaMapa | 'notion'; nombre: string; metrica: string; x: number; y: number; a?: AsistenteMapa; i: number }> = mapa.asistentes.map((a, i) => {
+        const lista: Array<{ area: AreaMapa | 'notion'; nombre: string; metrica: string; x: number; y: number; a?: AsistenteMapa; i: number }> = mapa.asistentes.filter((a) => (a.area !== 'whatsapp' || marca.modulos.whatsapp) && (a.area !== 'publicidad' || marca.modulos.publicidad)).map((a, i) => {
             const l = LUGAR[a.area];
             return { area: a.area, nombre: a.nombre, metrica: metricaAsistente(a), x: C.x + RX * Math.cos(rad(l.ang)), y: C.y + RY * Math.sin(rad(l.ang)), a, i };
         });
         const ln = LUGAR.notion;
-        lista.push({ area: 'notion', nombre: 'Notion', metrica: tareasNotion ? `${tareasNotion} ${tareasNotion === 1 ? 'tarea' : 'tareas'}` : 'sin tareas', x: C.x + RX * Math.cos(rad(ln.ang)), y: C.y + RY * 0.72 * Math.sin(rad(ln.ang)), i: lista.length });
+        if (marca.modulos.notion) lista.push({ area: 'notion', nombre: 'Notion', metrica: tareasNotion ? `${tareasNotion} ${tareasNotion === 1 ? 'tarea' : 'tareas'}` : 'sin tareas', x: C.x + RX * Math.cos(rad(ln.ang)), y: C.y + RY * 0.72 * Math.sin(rad(ln.ang)), i: lista.length });
         return lista;
     }, [mapa, tareasNotion]);
 

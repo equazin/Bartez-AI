@@ -104,6 +104,7 @@ export function ListaProspectos() {
                 >
                     {ocupado === 'seguimientos' ? 'Corriendo…' : 'Correr seguimientos'}
                 </button>
+                {marca.modulos.notion && <>
                 <button
                     className="secundario"
                     disabled={ocupado === 'notion'}
@@ -148,6 +149,7 @@ export function ListaProspectos() {
                 >
                     Registrar catálogo Notion
                 </button>
+                </>}
                 <button
                     className="secundario"
                     disabled={ocupado === 'import'}

@@ -97,7 +97,7 @@ export function FacturacionArca() {
             {vista !== 'config' && r && (
                 <div className="fac-kpis">
                     <div><span>Facturado en {nombreMes(mes)}</span><strong>{plata(r.totales.facturado)}</strong><small>{r.totales.cantidad} {r.totales.cantidad === 1 ? 'comprobante' : 'comprobantes'} · IVA {plata(r.totales.iva)}</small></div>
-                    <div className={r.pendientes.length ? 'atencion' : ''}><span>Sin emitir</span><strong>{r.pendientes.length}</strong><small>{r.pendientes.length ? 'esperan tu confirmación' : 'nada pendiente'}</small></div>
+                    <div className={r.pendientes.length ? 'atencion' : ''}><span>Sin emitir</span><strong>{r.pendientes.length}</strong><small>{r.pendientes.length ? (r.pendientes.length === 1 ? 'espera tu confirmación' : 'esperan tu confirmación') : 'nada pendiente'}</small></div>
                     <div><span>Por cobrar</span><strong>{plata(r.totales.por_cobrar)}</strong><small>{r.por_cobrar.length} {r.por_cobrar.length === 1 ? 'factura' : 'facturas'}</small></div>
                     <div className={r.totales.vencido ? 'mal' : ''}><span>Vencido</span><strong>{plata(r.totales.vencido)}</strong><small>{vencidas} {vencidas === 1 ? 'factura' : 'facturas'}</small></div>
                 </div>
@@ -159,7 +159,7 @@ export function FacturacionArca() {
                     {r.por_cobrar.filter(coincide).map((f) => (
                         <div key={f.id} className={`fac-fila fac-cobr ${f.vencida ? 'vencida' : ''}`} role="row">
                             <span role="cell" className="fac-cliente">{f.razon_social}</span>
-                            <span role="cell"><button className="enlace" onClick={() => setDetalle(f)}>{f.nombre}</button><small>{fecha(f.fecha)}, hace {f.dias} {f.dias === 1 ? 'día' : 'días'}</small></span>
+                            <span role="cell"><button className="enlace" onClick={() => setDetalle(f)}>{f.nombre}</button><small>{fecha(f.fecha)}{f.dias > 0 && `, hace ${f.dias} ${f.dias === 1 ? 'día' : 'días'}`}</small></span>
                             <span role="cell">{fecha(f.vence_pago)} {f.vencida && <span className="pub-estado mal">Vencida</span>}</span>
                             <span role="cell" className="num">{plata(f.saldo)}{f.saldo < f.total && <small>de {plata(f.total)}</small>}</span>
                             <span role="cell" className="fac-accion arca-dos">
