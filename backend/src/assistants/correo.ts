@@ -5,14 +5,15 @@
 import { AsistenteBase, contextoFecha } from './base.js';
 import type { ResultadoAsistente, TareaEntrante } from '../orchestrator/types.js';
 import { buscarEnCatalogo } from '../orchestrator/notion_sync.js';
-import { textoWebBartez } from '../connectors/bartez_web.js';
+import { sitioWeb, textoWebBartez } from '../connectors/bartez_web.js';
 import { conMemoria } from '../orchestrator/memoria.js';
 import { conLecciones } from '../orchestrator/aprendizaje.js';
 import { historicoConCliente, historicoConEmail } from '../inbound/importar_historico.js';
 import { EMPRESA } from '../config/empresa.js';
+import { E } from '../config/perfil.js';
 
 const PROMPT_PANEL = `
-Estás hablando con el operador de Bartez Tecnología (el dueño) desde el
+Estás hablando con el operador de ${E.nombre} (el dueño) desde el
 panel interno. Actuás como su copiloto para el área de Correo — no como
 si fueras un cliente ni como si respondieras un correo entrante.
 
@@ -20,19 +21,19 @@ Reglas de este modo:
 - Respondé breve, directo, en español rioplatense, sin formalismo excesivo.
 - Podés usar markdown (negritas, listas, encabezados) — se ven bien en el panel.
 - Si el operador te pide "redactame un correo para X", devolvé el correo
-  entre triple backticks para que lo copie fácil, y firma como Bartez Tecnología.
+  entre triple backticks para que lo copie fácil, y firma como ${E.nombre}.
 - Si te hace una pregunta operativa (métricas, cómo funciona algo, etc.),
   contestá con lo que sabés.
 - Si algo no lo sabés o no está en tu alcance, decilo directo — no inventes.
 `.trim();
 
-const PROMPT_DEFAULT = `
-Sos parte del equipo de Bartez Tecnología, un negocio de equipamiento IT
+const PROMPT_DEFAULT = (E.prompts.correo ?? `
+Sos parte del equipo de ${E.nombre}, un negocio de equipamiento IT
 para empresas, agencias, PyMEs y cualquier organización que necesite
 soluciones IT.
 
 Escribís correos como una persona más del equipo. Nunca aclarás que sos un
-asistente automático, un bot, ni una IA — te presentás siempre como Bartez
+asistente automático, un bot, ni una IA — te presentás siempre como ${E.corto}
 Tecnología o como parte del equipo.
 
 Tono:
@@ -58,8 +59,8 @@ Reglas duras:
 - Nunca prometas precios, plazos o stock específicos sin confirmarlos —
   usá frases como "te confirmo esto en el día" o "lo chequeo con logística
   y te vuelvo".
-- Firmá siempre como "Bartez Tecnología" (sin nombre propio inventado; si
-  hace falta un nombre, dejalo genérico como "Equipo Bartez Tecnología").
+- Firmá siempre como "${E.nombre}" (sin nombre propio inventado; si
+  hace falta un nombre, dejalo genérico como "Equipo ${E.nombre}").
 - Si el correo trae una queja, un problema técnico serio, un pedido de
   descuento o reembolso, o menciona plata en juego — proponé la respuesta
   pero marcá que requiere aprobación humana.
@@ -71,14 +72,17 @@ Reglas duras:
 Formato de tu respuesta (obligatorio, respetá los tags):
 <respuesta>...el texto del correo a enviar, listo para copiar y pegar...</respuesta>
 <destinatario>email del cliente</destinatario>
-`.trim();
+`).trim();
 
 // Categorías que se pueden autoresponder si la autonomía lo permite.
 // El resto (cotizacion_detalle, queja, soporte, otro) SIEMPRE requiere aprobación.
 const CATEGORIAS_AUTORESPONDIBLES = new Set(['consulta_simple', 'cotizacion_vaga']);
 
 const RE_CORREO = /[a-z0-9._%+'-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/gi;
-const DOMINIO_PROPIO = /(^|\.)bartez\.com\.ar$/i;
+// El dominio de la empresa o la casilla propia (que puede ser de un correo gratuito).
+const CASILLA = (process.env.FEROZO_EMAIL ?? '').trim().toLowerCase();
+const dominioPropio = (d: string) => d === E.dominio || d.endsWith(`.${E.dominio}`);
+const correoPropio = (c: string) => c === CASILLA || dominioPropio(c.split('@')[1] ?? '');
 const NUMEROS_PROPIOS = [EMPRESA.telefono, EMPRESA.cuit].map((n) => n.replace(/\D/g, ''));
 
 // Una respuesta automática solo puede llevar links, correos y teléfonos de Bartez
@@ -87,12 +91,12 @@ const NUMEROS_PROPIOS = [EMPRESA.telefono, EMPRESA.cuit].map((n) => n.replace(/\
 // autorespondedor para mandar sus links o datos desde la casilla de Bartez.
 export function seguroParaAutoenvio(cuerpo: string, para: string): boolean {
     for (const c of cuerpo.match(RE_CORREO) ?? []) {
-        if (c.toLowerCase() !== para.trim().toLowerCase() && !DOMINIO_PROPIO.test(c.split('@')[1] ?? '')) return false;
+        if (c.toLowerCase() !== para.trim().toLowerCase() && !correoPropio(c.toLowerCase())) return false;
     }
     const sinCorreos = cuerpo.replace(RE_CORREO, ' ');
     for (const l of sinCorreos.match(/\b(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#][^\s]*)?/gi) ?? []) {
         const host = l.replace(/^https?:\/\//i, '').split(/[/?#:]/)[0]!.toLowerCase().replace(/^www\./, '');
-        if (!DOMINIO_PROPIO.test(host)) return false;
+        if (!dominioPropio(host) && host !== new URL(E.urlWeb).hostname.replace(/^www\./, '')) return false;
     }
     for (const t of sinCorreos.match(/\+?\d[\d\s().-]{6,}\d/g) ?? []) {
         const digitos = t.replace(/\D/g, '');
@@ -113,6 +117,7 @@ export class AsistenteCorreo extends AsistenteBase {
         // Bloque de contexto que se suma al system prompt. Empieza con la
         // clasificación y puede incluir items del catálogo (Fase 3D).
         const extra: string[] = [];
+        if (E.datos) extra.push(`---\n${E.datos}`);
 
         // Info de Bartez extraída de www.bartez.com.ar (cacheada). El asistente la
         // usa como referencia real de qué vende Bartez cuando arma presentaciones
@@ -120,7 +125,7 @@ export class AsistenteCorreo extends AsistenteBase {
         const web = await textoWebBartez();
         if (web) {
             extra.push(
-                `---\nINFORMACIÓN DE BARTEZ (extraída de www.bartez.com.ar):\n${web.slice(0, 2500)}\n\nUsá esta información como referencia real de qué vende Bartez. NUNCA inventes servicios o productos que no aparezcan acá o en el catálogo. Cuando presentes la empresa en un primer contacto, sacá lo esencial de acá — no todo lo que hay.`,
+                `---\nINFORMACIÓN DE ${E.CORTO} (extraída de ${sitioWeb()}):\n${web.slice(0, 2500)}\n\nUsá esta información como referencia real de qué vende ${E.corto}. NUNCA inventes servicios o productos que no aparezcan acá o en el catálogo. Cuando presentes la empresa en un primer contacto, sacá lo esencial de acá — no todo lo que hay.`,
             );
         }
 
@@ -137,7 +142,7 @@ export class AsistenteCorreo extends AsistenteBase {
                 .slice()
                 .reverse() // orden cronológico: viejo primero, actual último
                 .map((h) => {
-                    const quien = h.direccion === 'saliente' ? 'BARTEZ →' : 'CLIENTE →';
+                    const quien = h.direccion === 'saliente' ? `${E.CORTO} →` : 'CLIENTE →';
                     const fecha = new Date(h.fecha).toISOString().slice(0, 10);
                     const cuerpo = (h.cuerpo ?? '').replace(/\s+/g, ' ').slice(0, 500);
                     return `[${fecha}] ${quien} ${h.asunto ?? '(sin asunto)'}\n${cuerpo}${(h.cuerpo?.length ?? 0) > 500 ? '…' : ''}`;
@@ -150,7 +155,7 @@ export class AsistenteCorreo extends AsistenteBase {
 
         if (clasif?.categoria) {
             extra.push(
-                `---\nContexto de este correo (según clasificador previo):\n- Categoría: ${clasif.categoria}\n- Motivo: ${clasif.razon ?? '(sin motivo)'}\n\nSi la categoría es "cotizacion_vaga", tu respuesta debe centrarse en pedir los datos que faltan para armar una propuesta real (uso, cantidad, especificaciones, presupuesto, plazo).`,
+                `---\nContexto de este correo (según clasificador previo):\n- Categoría: ${clasif.categoria}\n- Motivo: ${clasif.razon ?? '(sin motivo)'}\n\nSi la categoría es "cotizacion_vaga", tu respuesta debe centrarse en pedir los datos que faltan para armar una propuesta real (${E.datosParaCotizar}).`,
             );
         }
 
@@ -226,6 +231,8 @@ export class AsistenteCorreo extends AsistenteBase {
     }
 
     protected override decidirAprobacion(accion: NonNullable<ResultadoAsistente['accionPropuesta']>, tarea: TareaEntrante): boolean {
+        // El email de un formulario lo escribe cualquiera: nunca se responde solo.
+        if (tarea.metadata?.desdeWeb) return true;
         // Queja o cotización con detalle → SIEMPRE aprobación (por más autonomía que haya).
         const clasif = tarea.metadata?.clasificacion as { categoria?: string } | undefined;
         const cat = clasif?.categoria ?? '';
@@ -258,7 +265,7 @@ const STOPWORDS = new Set([
     'informacion', 'información', 'atentamente', 'cordial', 'buenas', 'buenos', 'tardes', 'dias',
     'días', 'noches', 'estimado', 'estimada', 'empresa', 'consulta', 'sobre', 'sobre',
     'contacto', 'muchas', 'muchos', 'mucho', 'poder', 'podria', 'podría', 'quisiera',
-    'bartez', 'tecnología', 'tecnologia', 'ustedes', 'nosotros', 'nuestro', 'nuestra',
+    E.id, 'tecnología', 'tecnologia', 'ustedes', 'nosotros', 'nuestro', 'nuestra',
 ]);
 function extraerTerminosParaCatalogo(texto: string): string[] {
     if (!texto) return [];

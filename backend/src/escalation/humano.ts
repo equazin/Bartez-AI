@@ -4,6 +4,7 @@
 
 import { supabase } from '../connectors/supabase.js';
 import { enviarCorreo } from '../connectors/ferozo.js';
+import { E } from '../config/perfil.js';
 
 const emailEscalacion = process.env.ESCALACION_EMAIL ?? '';
 
@@ -34,7 +35,7 @@ export async function escalar(a: AccionParaAprobar): Promise<void> {
     if (emailEscalacion) {
         await enviarCorreo({
             para: emailEscalacion,
-            asunto: `[Bartez AI] Acción pendiente: ${a.accion}`,
+            asunto: `[${E.ia}] Acción pendiente: ${a.accion}`,
             cuerpo: [
                 `Un asistente propone la siguiente acción y necesita tu aprobación:`,
                 ``,

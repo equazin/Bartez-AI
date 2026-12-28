@@ -21,7 +21,7 @@ export interface CatalogoTraido {
 }
 
 export interface AdaptadorProveedor {
-    codigo: 'elit' | 'air' | 'invid';
+    codigo: string;
     // Devuelve null si está configurado, o el motivo por el que no puede sincronizar.
     faltaConfig(): string | null;
     traerCatalogo(): Promise<CatalogoTraido>;

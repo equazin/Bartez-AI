@@ -22,6 +22,8 @@ import {
 } from '../api/client.ts';
 import { CLAVE_COTIZACION_ABIERTA } from '../lib/cotizador.ts';
 import { formatearMarkdown } from './seguimientos/MemoriaCliente.tsx';
+import { marca } from '@marca';
+import { ListaPrecios } from './ListaPrecios.tsx';
 
 const usd = (n: number) => `USD ${n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const ars = (n: number) => `$ ${n.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
@@ -103,11 +105,7 @@ function CierreVenta({ cot, alCambiar }: { cot: Cotizacion; alCambiar: (estado: 
 
 type FiltroHist = 'todas' | EstadoVenta;
 
-const EJEMPLOS = [
-    '10 notebooks i5 16 GB SSD 512 y 10 monitores de 24"',
-    '2 switches de 24 bocas gigabit administrables',
-    '5 PCs de oficina i3 8 GB con monitor, teclado y mouse',
-];
+const EJEMPLOS = marca.cotizador.ejemplos;
 
 export function Cotizador() {
     const [pedido, setPedido] = useState('');
@@ -299,7 +297,7 @@ export function Cotizador() {
             return `- ${l.cantidad} x ${e.descripcion}${e.marca ? ` (${e.marca})` : ''} — ${usd(e.precio_unit_usd)} + IVA ${e.iva_pct}% c/u — subtotal ${usd(e.precio_unit_usd * l.cantidad)} + IVA`;
         });
         const txt = [
-            'Cotización Bartez Tecnología',
+            `Cotización ${marca.nombre}`,
             '',
             ...lineas,
             '',
@@ -351,14 +349,14 @@ export function Cotizador() {
             <div className="acciones-header">
                 <div>
                     <h2>Cotizador</h2>
-                    <p className="sub">Pedí en lenguaje natural: el asistente busca en Elit, Air e Invid y arma el presupuesto con tu margen + IVA.</p>
+                    <p className="sub">{marca.cotizador.bajada}</p>
                 </div>
                 <div className="cot-cab-der">
                     {tc && <span className="cot-dolar" title={`Fuente: ${tc.fuente}`}>Dólar <strong>{tc.valor.toLocaleString('es-AR')}</strong></span>}
                     <div className="segmentos" role="tablist" aria-label="Sección">
                         <button role="tab" aria-selected={vista === 'cotizaciones'} className={vista === 'cotizaciones' ? 'on' : ''} onClick={() => setVista('cotizaciones')}>Cotizaciones</button>
                         <button role="tab" aria-selected={vista === 'proveedores'} className={vista === 'proveedores' ? 'on' : ''} onClick={() => setVista('proveedores')}>
-                            Proveedores{provs.some((x) => x.ultimo_estado === 'error') && <span className="punto-alerta" aria-label="con errores" />}
+                            {marca.proveedoresPorApi ? 'Proveedores' : 'Lista de precios'}{provs.some((x) => x.ultimo_estado === 'error') && <span className="punto-alerta" aria-label="con errores" />}
                         </button>
                     </div>
                 </div>
@@ -415,7 +413,7 @@ export function Cotizador() {
                         value={pedido}
                         onChange={(e) => setPedido(e.target.value)}
                         onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') cotizar(); }}
-                        placeholder="ej: 10 notebooks i5 con 16GB y SSD 512 para oficina, 2 switches de 24 puertos gigabit y 10 monitores de 24 pulgadas"
+                        placeholder={marca.cotizador.ayuda}
                         disabled={cotizando}
                     />
                     <div className="cot-ejemplos">
@@ -423,7 +421,7 @@ export function Cotizador() {
                         {EJEMPLOS.map((ej) => <button key={ej} type="button" className="sugerencia" onClick={() => setPedido(ej)} disabled={cotizando}>{ej}</button>)}
                     </div>
                     <div className="cot-nuevo-pie">
-                        <span className="tenue">{cotizando ? 'Buscando en Elit, Air e Invid… suele tardar entre 20 y 60 segundos.' : 'Ctrl + Enter para cotizar.'}</span>
+                        <span className="tenue">{cotizando ? marca.cotizador.buscando : 'Ctrl + Enter para cotizar.'}</span>
                         <button className="btn-primario" onClick={cotizar} disabled={cotizando || !pedido.trim()}>
                             {cotizando ? 'Cotizando…' : 'Cotizar'}
                         </button>
@@ -473,7 +471,7 @@ export function Cotizador() {
                                 <label><span>Localidad</span><input {...campoCli('localidad')} placeholder="Ciudad, provincia (CP)" /></label>
                                 <label className="ancho">
                                     <span>Objeto del presupuesto</span>
-                                    <textarea rows={2} {...campoCli('objeto')} placeholder="Si lo dejás vacío se arma solo con los artículos (ej. «Provisión de equipamiento IT según detalle…»)" />
+                                    <textarea rows={2} {...campoCli('objeto')} placeholder={`Si lo dejás vacío se arma solo con los artículos (ej. «${marca.cotizador.objeto}…»)`} />
                                 </label>
                             </div>
                             <p className="sub">El nombre del cliente es el título de arriba. Todo se guarda solo.</p>
@@ -506,7 +504,7 @@ export function Cotizador() {
                     <table className="cot-tabla">
                         <thead>
                             <tr>
-                                <th>Pedido</th><th>Cant.</th><th>Artículo elegido</th><th>Proveedor</th>
+                                <th>Pedido</th><th>Cant.</th><th>Artículo elegido</th>{marca.proveedoresPorApi && <th>Proveedor</th>}
                                 <th className="num">Unit. s/IVA</th><th className="num">IVA</th><th className="num">Subtotal s/IVA</th>
                             </tr>
                         </thead>
@@ -525,7 +523,7 @@ export function Cotizador() {
                                                         <summary>{l.alternativas.length} alternativa{l.alternativas.length > 1 ? 's' : ''}</summary>
                                                         {l.alternativas.map((a) => (
                                                             <div key={a.catalogo_id} className="alt">
-                                                                {a.descripcion} — {a.proveedor} — {usd(a.precio_unit_usd)} s/IVA · stock {a.stock ?? '?'}
+                                                                {a.descripcion}{marca.proveedoresPorApi ? ` — ${a.proveedor}` : ''} — {usd(a.precio_unit_usd)} s/IVA · stock {a.stock ?? '?'}
                                                             </div>
                                                         ))}
                                                     </details>
@@ -533,7 +531,7 @@ export function Cotizador() {
                                             </>
                                         ) : <span className="sin">No encontrado en catálogo</span>}
                                     </td>
-                                    <td>{l.elegido?.proveedor ?? '—'}</td>
+                                    {marca.proveedoresPorApi && <td>{l.elegido?.proveedor ?? '—'}</td>}
                                     <td className="num">{l.elegido ? usd(l.elegido.precio_unit_usd) : '—'}</td>
                                     <td className="num">{l.elegido ? `${l.elegido.iva_pct}%` : '—'}</td>
                                     <td className="num">{l.elegido ? usd(l.elegido.precio_unit_usd * l.cantidad) : '—'}</td>
@@ -586,7 +584,8 @@ export function Cotizador() {
             </div>
             )}
 
-            {vista === 'proveedores' && (
+            {vista === 'proveedores' && !marca.proveedoresPorApi && <ListaPrecios prov={provs[0]} recargar={cargarProvs} />}
+            {vista === 'proveedores' && marca.proveedoresPorApi && (
             <>
             {msgProv && <div className={msgProv.startsWith('✗') ? 'msg-error' : 'msg-ok'}>{msgProv}</div>}
             <div className="prov-grid">

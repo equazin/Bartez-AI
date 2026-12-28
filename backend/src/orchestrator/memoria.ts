@@ -11,6 +11,7 @@ import {
     DatosDocumento, TotalManual, VERSION_DATOS, aplicarTotalManual, necesitaRelectura, normalizarPresupuesto,
     soltarCotizacion, sincronizarPresupuestoDeDocumento,
 } from './presupuestos_documentos.js';
+import { E } from '../config/perfil.js';
 
 export const BUCKET_DOCUMENTOS = 'documentos-clientes';
 export const MAX_BYTES_DOCUMENTO = 12 * 1024 * 1024;
@@ -88,10 +89,10 @@ export async function bloqueMemoria(clienteId: string | null | undefined, opts: 
         ]);
         const listos = docs.filter((d) => d.estado === 'listo' && d.resumen);
         if (!notas.length && !listos.length && !informe) return '';
-        const partes: string[] = ['---\nMEMORIA DE ESTE CLIENTE (lo que Bartez ya sabe; usala y no la contradigas):'];
+        const partes: string[] = [`---\nMEMORIA DE ESTE CLIENTE (lo que ${E.corto} ya sabe; usala y no la contradigas):`];
         if (informe) partes.push(`Último informe (${dia(informe.creado_en)}):\n${informe.resumen_md.slice(0, 2200)}`);
         if (notas.length) {
-            partes.push('Notas de Andrés (verdad aportada por el operador, más nuevas primero):\n' +
+            partes.push(`Notas de ${E.operador} (verdad aportada por el operador, más nuevas primero):\n` +
                 // Las más nuevas van completas (o su resumen); las viejas, recortadas.
                 notas.map((n, i) => `- [${dia(n.creado_en)}] ${textoDeNota(n, i < 6 ? NOTA_LARGA : 300)}`).join('\n'));
         }
@@ -140,8 +141,8 @@ export function textoDeNota(n: Pick<Nota, 'texto' | 'resumen'>, max: number): st
     return plano.length > limite ? `${plano.slice(0, limite)}… (recortada)` : plano;
 }
 
-const PROMPT_NOTA = `Sos el archivista de Bartez Tecnología (mayorista de informática en Rosario).
-Andrés pegó en la ficha de un cliente un texto largo: casi siempre una conversación
+const PROMPT_NOTA = `Sos el archivista de ${E.nombre} (${E.resumenLargo}).
+${E.Operador} pegó en la ficha de un cliente un texto largo: casi siempre una conversación
 de WhatsApp o de correo, o apuntes de una llamada. Dejá un resumen que después usan
 los asistentes (correo, WhatsApp, seguimientos, informes) para no preguntar de nuevo
 lo que ya se habló.
@@ -278,14 +279,14 @@ export async function contenidoParaClaude(buffer: Buffer, mime: string): Promise
     return [{ type: 'text', text: `Contenido del archivo:\n\n${recorte}` }];
 }
 
-const PROMPT_DOCUMENTO = `Sos el archivista de Bartez Tecnología (mayorista de informática en Rosario).
-Te pasan un documento que Andrés subió a la ficha de un cliente. Tu trabajo es dejar
+const PROMPT_DOCUMENTO = `Sos el archivista de ${E.nombre} (${E.resumenLargo}).
+Te pasan un documento que ${E.operador} subió a la ficha de un cliente. Tu trabajo es dejar
 un resumen que después usan los asistentes (correo, WhatsApp, seguimientos, informes).
 
 Respondé SOLO con un JSON válido, sin texto antes ni después:
 {"tipo_documento": "...", "resumen": "...", "presupuesto": null}
 
-- tipo_documento: 2 a 4 palabras (ej. "Presupuesto de Bartez", "Presupuesto de competencia",
+- tipo_documento: 2 a 4 palabras (ej. "Presupuesto de ${E.corto}", "Presupuesto de competencia",
   "Lista de componentes", "Orden de compra", "Pliego de licitación", "Factura", "Foto de equipo").
 - resumen: markdown corto (máximo 12 líneas) con lo que sirve para vender y hacer
   seguimiento: quién lo emite y para quién, fecha, número si tiene, productos con
@@ -301,8 +302,8 @@ Respondé SOLO con un JSON válido, sin texto antes ni después:
   otra cosa: factura, orden de compra, remito, o la lista de precios general o el
   catálogo de un proveedor. Si es un presupuesto:
   {
-    "emisor": "bartez" si lo emite Bartez Tecnología (su nombre o logo, un correo @bartez.com.ar, Andrés Benítez);
-              "otro" solo si se ve que lo emite otra empresa (su membrete o su nombre como emisor, o va dirigido a Bartez: es de un proveedor);
+    "emisor": "${E.id}" si lo emite ${E.nombre} (${E.emisorReglas});
+              "otro" solo si se ve que lo emite otra empresa (su membrete o su nombre como emisor, o va dirigido a ${E.corto}: es de un proveedor);
               "desconocido" si no dice quién lo emite (una lista suelta, una foto, una captura),
     "emisor_nombre": "nombre de quien lo emite" o null,
     "para": "empresa o persona a la que va dirigido" o null,

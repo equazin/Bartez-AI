@@ -5,6 +5,7 @@
 
 import { anthropic, calcularCosto, idModelo, maxTokens, opcionesModelo } from '../connectors/anthropic.js';
 import { bitacora } from '../logging/bitacora.js';
+import { E } from '../config/perfil.js';
 
 export type CategoriaCorreo =
     | 'spam'
@@ -29,9 +30,9 @@ export interface ClasificacionCorreo {
     costoUsd: number;
 }
 
-const SYSTEM_PROMPT = `
+const SYSTEM_PROMPT = (E.prompts.clasificador ?? `
 Sos un clasificador de correos entrantes de una empresa de equipamiento IT
-(Bartez Tecnología). Recibís asunto + cuerpo de un correo y devolvés su
+(${E.nombre}). Recibís asunto + cuerpo de un correo y devolvés su
 categoría en JSON estricto.
 
 Categorías posibles (elegí UNA):
@@ -43,11 +44,11 @@ Categorías posibles (elegí UNA):
 - "cotizacion_detalle" — pide cotización con datos suficientes (cantidad + tipo + uso o marca o presupuesto o plazo).
 - "queja" — reclamo, queja formal, expresa malestar, menciona problema con algo comprado o servicio recibido.
 - "soporte" — consulta técnica postventa: "no arranca", "cómo hago X en el equipo que me vendieron".
-- "proveedor" — lo escribe un mayorista, distribuidor o fabricante que le VENDE o le COTIZA a Bartez (proformas, listas de precios para Bartez, "te paso la cotización que pediste", plazos de importación). Bartez es el que compra.
-- "sin_respuesta" — no hace falta contestar: acuse de recibo ("recibido", "gracias", "te aviso cuando tenga"), cierre de una charla, alguien que le ofrece venderle algo a Bartez (equipos usados, servicios).
+- "proveedor" — lo escribe un mayorista, distribuidor o fabricante que le VENDE o le COTIZA a ${E.corto} (proformas, listas de precios para ${E.corto}, "te paso la cotización que pediste", plazos de importación). ${E.corto} es el que compra.
+- "sin_respuesta" — no hace falta contestar: acuse de recibo ("recibido", "gracias", "te aviso cuando tenga"), cierre de una charla, alguien que le ofrece venderle algo a ${E.corto} (equipos usados, servicios).
 - "otro" — no encaja en ninguna anterior.
 
-Ojo: si el correo le pide a Bartez un presupuesto, es de un cliente aunque sea otra empresa del rubro (un revendedor que le compra a Bartez es cliente).
+Ojo: si el correo le pide a ${E.corto} un presupuesto, es de un cliente aunque sea otra empresa del rubro (un revendedor que le compra a ${E.corto} es cliente).
 
 Prioridad:
 - "alta" — cotización con detalle, queja, cliente enojado, mención de plata/urgencia.
@@ -56,7 +57,7 @@ Prioridad:
 
 Formato de tu respuesta (JSON estricto, sin markdown ni prosa):
 {"categoria": "...", "prioridad": "alta|media|baja", "razon": "una línea explicando"}
-`.trim();
+`).trim();
 
 export async function clasificarCorreo(params: {
     asunto: string;

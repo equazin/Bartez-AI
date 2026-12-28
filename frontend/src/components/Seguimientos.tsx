@@ -18,6 +18,7 @@ import { MemoriaCliente, PestanaMemoria, fechaHora, notaResumiendose } from './s
 import { EnviosFallidos } from './EnviosFallidos.tsx';
 import { ClienteInicial, FormCliente } from './seguimientos/FormCliente.tsx';
 import { movimientoReducido } from '../lib/animar.ts';
+import { marca } from '@marca';
 
 type EstadoFiltro = 'todos' | 'lead' | 'cliente' | 'inactivo' | 'descartado' | 'proveedor' | 'con_correos' | 'detectado';
 const ETIQUETA_FILTRO: Record<EstadoFiltro, string> = {
@@ -117,7 +118,7 @@ export function Seguimientos({ irA }: { irA?: (tab: string) => void } = {}) {
             await redactarSeguimiento(id, { contexto_extra: nota || undefined });
             if (idActual.current !== id) return;
             if (nota) setNotaBorrador('');
-            setMensajeAccion(`✓ Seguimiento redactado con lo que Bartez sabe de este cliente${nota ? ' (tu nota quedó guardada)' : ''}. Está en Para aprobar.`);
+            setMensajeAccion(`✓ Seguimiento redactado con lo que ${marca.corto} sabe de este cliente${nota ? ' (tu nota quedó guardada)' : ''}. Está en Para aprobar.`);
             if (nota) void recargarMemoria(id);
         } catch (e) { setError((e as Error).message); }
         finally { setRedactando(false); }
@@ -333,7 +334,7 @@ export function Seguimientos({ irA }: { irA?: (tab: string) => void } = {}) {
                                             className="primario"
                                             onClick={redactarCorreo}
                                             disabled={redactando || !seleccionada.cliente.email}
-                                            title={!seleccionada.cliente.email ? 'Este cliente no tiene email cargado' : 'Redacta un seguimiento con el historial y lo que Bartez sabe de este cliente (informe, notas y documentos)'}
+                                            title={!seleccionada.cliente.email ? 'Este cliente no tiene email cargado' : `Redacta un seguimiento con el historial y lo que ${marca.corto} sabe de este cliente (informe, notas y documentos)`}
                                         >
                                             {redactando ? 'Redactando…' : 'Redactar seguimiento'}
                                         </button>
@@ -403,7 +404,7 @@ export function Seguimientos({ irA }: { irA?: (tab: string) => void } = {}) {
                                         {seleccionada.whatsapp!.slice().reverse().map((m) => (
                                             <div key={m.id} className={`wa-burbuja ${m.origen === 'cliente' ? 'entrante' : 'saliente'} ${m.origen}`}>
                                                 <span className="wa-quien">
-                                                    {m.origen === 'cliente' ? 'Cliente' : m.origen === 'bot' ? 'Bot web' : 'Bartez'} · {formatearFecha(m.creado_en)}
+                                                    {m.origen === 'cliente' ? 'Cliente' : m.origen === 'bot' ? 'Bot web' : marca.corto} · {formatearFecha(m.creado_en)}
                                                 </span>
                                                 {m.cuerpo || <em>(sin texto)</em>}
                                             </div>
@@ -418,7 +419,7 @@ export function Seguimientos({ irA }: { irA?: (tab: string) => void } = {}) {
                                 <div key={`c-${i}`} className={`timeline-item corr-${c.direccion}`}>
                                     <div className="tl-head">
                                         <span className={`tl-badge ${c.direccion}`}>
-                                            {c.direccion === 'entrante' ? '↓ Cliente' : '↑ Bartez'}
+                                            {c.direccion === 'entrante' ? '↓ Cliente' : `↑ ${marca.corto}`}
                                         </span>
                                         <span className="tl-fecha">{formatearFecha(c.fecha)}</span>
                                         {c.categoria && <span className="tl-cat">{c.categoria}</span>}

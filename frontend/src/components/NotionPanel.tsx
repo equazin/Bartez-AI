@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { EstadoNotionAutonomo, actualizarTableroNotion, estadoNotionAutonomo, organizarNotion, urlSegura } from '../api/client.ts';
+import { marca } from '@marca';
 
 const fecha = (iso: string | null | undefined) =>
     iso ? new Date(iso).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'nunca';
@@ -123,7 +124,7 @@ export function NotionPanel() {
             <div className="acciones-header">
                 <div>
                     <h2>Notion</h2>
-                    <p className="sub">El asistente mantiene Notion ordenado solo con lo que generan los demás, y la página principal de Bartez AI es el Tablero.</p>
+                    <p className="sub">El asistente mantiene Notion ordenado solo con lo que generan los demás, y la página principal de {marca.ia} es el Tablero.</p>
                 </div>
                 <div className="notion-cab-der">
                     <button className="secundario" onClick={tablero} disabled={ocupado !== null}>
@@ -139,7 +140,7 @@ export function NotionPanel() {
                 <summary>Cómo funciona</summary>
                 <p>
                     Con lo que generan los demás asistentes, crea, actualiza, completa y archiva tareas y notas, y define las prioridades del día.
-                    El <strong>Tablero</strong> (la página principal de Bartez AI en Notion) se reescribe cada 30 minutos, de 7 a 21 h, con datos exactos;
+                    El <strong>Tablero</strong> (la página principal de {marca.ia} en Notion) se reescribe cada 30 minutos, de 7 a 21 h, con datos exactos;
                     las bases de datos y subpáginas no se tocan. El análisis con IA corre a las 8:30, 13 y 18 h, y puede hacer hasta 20 cambios por vez.
                 </p>
             </details>

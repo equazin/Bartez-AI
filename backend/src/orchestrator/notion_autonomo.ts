@@ -17,6 +17,7 @@ import { idsNotion, notion, notionConfigurado } from '../connectors/notion.js';
 import { likeLiteral, supabase } from '../connectors/supabase.js';
 import { contextoFecha } from '../assistants/base.js';
 import type { ModeloClaude } from './types.js';
+import { E } from '../config/perfil.js';
 
 const ROOT = process.env.NOTION_PARENT_PAGE_ID ?? '';
 const TZ = 'America/Argentina/Buenos_Aires';
@@ -332,7 +333,7 @@ async function asegurarAncla(): Promise<string> {
     }
     const r = await notion!.blocks.children.append({
         block_id: ROOT,
-        children: [{ object: 'block', type: 'heading_1', heading_1: { rich_text: [{ type: 'text', text: { content: '📊 Tablero Bartez' } }] } }],
+        children: [{ object: 'block', type: 'heading_1', heading_1: { rich_text: [{ type: 'text', text: { content: `📊 Tablero ${E.corto}` } }] } }],
     });
     const id = r.results[0]!.id;
     await guardarConfig('notion_raiz_ancla', id);
@@ -363,7 +364,7 @@ export function armarTablero(f: FotoNegocio, prioridades: { fecha: string; items
 
     b.push(callout('🕒', 'gray_background',
         { t: `Actualizado ${fechaHora(f.generado_en)}`, b: true },
-        ' · Bartez AI reescribe esta página sola cada 30 minutos (7 a 21 h). Lo que escribas acá se borra en la próxima actualización: usá subpáginas o las bases de datos.'));
+        ` · ${E.ia} reescribe esta página sola cada 30 minutos (7 a 21 h). Lo que escribas acá se borra en la próxima actualización: usá subpáginas o las bases de datos.`));
 
     // Resumen rápido
     const tareasPend = f.tareas_notion.filter((t) => t.estado === 'pendiente');
@@ -396,7 +397,7 @@ export function armarTablero(f: FotoNegocio, prioridades: { fecha: string; items
         const canal = a.tipo === 'enviar_whatsapp' ? 'WhatsApp' : a.tipo === 'enviar_correo' ? 'Correo' : a.tipo;
         b.push(li({ t: `${canal} → ${a.destino || '—'}`, b: true }, a.resumen ? ` · ${a.resumen}` : '', gris(` · desde ${fechaHora(a.creada)}`)));
     }
-    if (f.acciones_pendientes.length > 10) b.push(p(gris(`…y ${f.acciones_pendientes.length - 10} más. Se aprueban en Bartez AI → Acciones.`)));
+    if (f.acciones_pendientes.length > 10) b.push(p(gris(`…y ${f.acciones_pendientes.length - 10} más. Se aprueban en ${E.ia} → Acciones.`)));
 
     // WhatsApp
     b.push(h2('💬 WhatsApp'));
@@ -461,7 +462,7 @@ export function armarTablero(f: FotoNegocio, prioridades: { fecha: string; items
     for (const c of cambios) b.push(li(gris(`${fechaHora(c.creado_en)} · `), c.detalle));
 
     b.push(divider());
-    b.push(p(gris('Bartez AI · datos exactos del sistema; las prioridades las decide el asistente de Notion. Las bases de datos y subpáginas de esta página no se tocan.')));
+    b.push(p(gris(`${E.ia} · datos exactos del sistema; las prioridades las decide el asistente de Notion. Las bases de datos y subpáginas de esta página no se tocan.`)));
     return b;
 }
 
@@ -501,8 +502,7 @@ export async function actualizarTablero(): Promise<{ ok: boolean; url?: string; 
 // Curador (agente con decisión propia)
 // ====================================================================
 
-const PROMPT_CURADOR = `Sos el asistente de Notion de Bartez Tecnología (distribuidor mayorista de IT,
-Rosario). Trabajás solo, con decisión propia: tu trabajo es que cuando el
+const PROMPT_CURADOR = `Sos el asistente de Notion de ${E.nombre} (${E.resumenNotion}). Trabajás solo, con decisión propia: tu trabajo es que cuando el
 dueño entre a Notion encuentre todo claro, al día y sin ruido.
 
 Recibís la FOTO DEL NEGOCIO: lo que generaron los demás asistentes (correos,
@@ -519,7 +519,7 @@ Qué decidís y hacés vos:
    - Antes de crear, revisá las existentes: NO dupliques (mismo cliente y
      mismo motivo = misma tarea; actualizala en vez de crear otra).
    - Marcá "hecha" las que ya están resueltas según la foto (por ejemplo, el
-     correo ya fue respondido o el WhatsApp ya tiene respuesta de Bartez).
+     correo ya fue respondido o el WhatsApp ya tiene respuesta de ${E.corto}).
    - Marcá "cancelada" las que perdieron sentido. Ajustá fechas vencidas si
      siguen vigentes.
 2. NOTAS (database Notas de casos): creá una nota solo si hay una situación
@@ -527,10 +527,10 @@ Qué decidís y hacés vos:
    un proveedor). No hagas notas de rutina.
 3. PRIORIDADES: al final, definí de 3 a 6 prioridades concretas para hoy,
    ordenadas por impacto en ventas. Van al Tablero, que es la página
-   principal de Bartez AI y la escribe el sistema (vos no la modificás).
+   principal de ${E.ia} y la escribe el sistema (vos no la modificás).
 
 Límites:
-- Prospectos es de solo lectura (lo sincroniza Bartez AI).
+- Prospectos es de solo lectura (lo sincroniza ${E.ia}).
 - No borres: archivá (se puede recuperar). Hacé como mucho 20 cambios por
   corrida; si hay más, priorizá lo más importante.
 - No inventes datos: todo tiene que salir de la foto o de lo que leas en Notion.

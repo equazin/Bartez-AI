@@ -9,6 +9,7 @@
 
 import { anthropic, calcularCosto, idModelo, maxTokens, opcionesModelo } from '../connectors/anthropic.js';
 import { supabase } from '../connectors/supabase.js';
+import { E } from '../config/perfil.js';
 
 type Tipo = 'rechazo' | 'edicion';
 
@@ -31,7 +32,7 @@ function textoPropuesta(accion: string, p: Record<string, unknown>): string {
 function situacion(accion: string, p: Record<string, unknown>): string {
     if (accion === 'enviar_whatsapp' && Array.isArray(p.conversacion)) {
         const msgs = p.conversacion as Array<{ origen: string; cuerpo: string | null }>;
-        return msgs.slice(-6).map((m) => `${m.origen === 'cliente' ? 'Cliente' : m.origen === 'bot' ? 'Bot' : 'Bartez'}: ${m.cuerpo ?? '(sin texto)'}`).join('\n');
+        return msgs.slice(-6).map((m) => `${m.origen === 'cliente' ? 'Cliente' : m.origen === 'bot' ? 'Bot' : E.corto}: ${m.cuerpo ?? '(sin texto)'}`).join('\n');
     }
     const entrante = texto(p.textoEntrante);
     if (entrante) return entrante.slice(0, 1500);
@@ -101,13 +102,13 @@ export function olvidarCacheLecciones(asistenteId?: string): void {
 
 // ---------- Destilar ----------
 
-const PROMPT_DESTILAR = `Sos el encargado de mejorar a un asistente de IA de Bartez Tecnología (mayorista de informática en Rosario).
-Andrés, el dueño, revisa cada respuesta que el asistente propone antes de enviarla. A veces la rechaza (a veces dice por qué) y a veces la edita.
+const PROMPT_DESTILAR = `Sos el encargado de mejorar a un asistente de IA de ${E.nombre} (${E.resumenLargo}).
+${E.operadorPresentado}, revisa cada respuesta que el asistente propone antes de enviarla. A veces la rechaza (a veces dice por qué) y a veces la edita.
 Tu trabajo: a partir de esas correcciones, escribir LECCIONES concretas para que el asistente no repita los errores.
 
 Reglas:
 - Máximo 10 lecciones, una por línea, empezando con "- ".
-- Cada lección tiene que ser accionable y específica ("No ofrecer descuentos sin que Andrés lo indique", "Firmar como 'Andrés — Bartez Tecnología'"), nunca genérica ("ser más claro").
+- Cada lección tiene que ser accionable y específica ("No ofrecer descuentos sin que ${E.operador} lo indique", "Firmar como '${E.firma}'"), nunca genérica ("ser más claro").
 - Deducí el patrón comparando lo propuesto con lo corregido: tono, largo, datos que se agregan o sacan, fórmulas de saludo o firma, cuándo no hay que responder.
 - Si una corrección es un caso aislado sin patrón, no inventes una regla general.
 - Conservá las lecciones anteriores que siguen valiendo; reescribí o sacá las que las correcciones nuevas contradicen.
@@ -135,8 +136,8 @@ export async function destilarLecciones(asistenteId: string, forzar = false): Pr
             const partes = [`### Caso ${i + 1} — ${f.tipo === 'rechazo' ? 'RECHAZADA' : 'EDITADA'} (${f.canal ?? ''}, ${f.creado_en.slice(0, 10)})`];
             if (f.situacion) partes.push(`Situación:\n${f.situacion.slice(0, 800)}`);
             partes.push(`Lo que propuso el asistente:\n${(f.propuesto ?? '').slice(0, 1200)}`);
-            if (f.corregido) partes.push(`Cómo lo dejó Andrés:\n${f.corregido.slice(0, 1200)}`);
-            if (f.motivo) partes.push(`Motivo que dio Andrés: ${f.motivo}`);
+            if (f.corregido) partes.push(`Cómo lo dejó ${E.operador}:\n${f.corregido.slice(0, 1200)}`);
+            if (f.motivo) partes.push(`Motivo que dio ${E.operador}: ${f.motivo}`);
             return partes.join('\n');
         }).join('\n\n');
 

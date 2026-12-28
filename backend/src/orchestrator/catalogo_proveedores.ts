@@ -7,6 +7,8 @@
 import { supabase } from '../connectors/supabase.js';
 import { adaptadores, ItemCatalogo } from '../connectors/proveedores/index.js';
 import { mapearItem } from '../connectors/proveedores/generico.js';
+import { E } from '../config/perfil.js';
+import { leerListaPropia } from './lista_propia.js';
 
 export interface ResultadoSync {
     proveedor: string;
@@ -14,6 +16,7 @@ export interface ResultadoSync {
     items: number;
     detalle?: string;
     duracion_ms: number;
+    avisos?: string[]; // renglones de la planilla que no se cargaron, y por qué
 }
 
 async function guardarItems(codigo: string, items: ItemCatalogo[], inicio: Date, borrarFaltantes = true): Promise<void> {
@@ -68,6 +71,7 @@ export async function sincronizarProveedor(codigo: string): Promise<ResultadoSyn
 
     const falta = adaptador.faltaConfig();
     if (falta) {
+        if (!E.proveedoresPorApi) return { proveedor: codigo, ok: false, items: 0, detalle: falta, duracion_ms: 0 };
         await registrarEstado(codigo, 'sin_configurar', falta, 0);
         return { proveedor: codigo, ok: false, items: 0, detalle: falta, duracion_ms: 0 };
     }
@@ -88,6 +92,7 @@ export async function sincronizarProveedor(codigo: string): Promise<ResultadoSyn
 }
 
 export async function sincronizarTodos(): Promise<ResultadoSync[]> {
+    if (!E.proveedoresPorApi) return []; // la lista propia se carga por planilla
     const { data } = await supabase.from('proveedores').select('codigo').eq('activo', true);
     const out: ResultadoSync[] = [];
     for (const p of data ?? []) out.push(await sincronizarProveedor(p.codigo as string));
@@ -128,14 +133,18 @@ export async function importarCsv(codigo: string, csv: string, moneda: 'USD' | '
     const inicio = new Date();
     if (!adaptadores[codigo]) return { proveedor: codigo, ok: false, items: 0, detalle: 'proveedor desconocido', duracion_ms: 0 };
     const filas = parsearCsv(csv);
-    const items = filas.map((f) => mapearItem(f, moneda)).filter((x): x is ItemCatalogo => x !== null);
+    const propia = E.proveedoresPorApi ? null : leerListaPropia(filas, moneda);
+    const items = propia?.items ?? filas.map((f) => mapearItem(f, moneda)).filter((x): x is ItemCatalogo => x !== null);
+    if (propia && items.length === 0) {
+        return { proveedor: codigo, ok: false, items: 0, detalle: 'La planilla no tiene ningún renglón completo (producto, envase, precio e IVA)', avisos: propia.avisos, duracion_ms: 0 };
+    }
     if (items.length === 0) {
         return { proveedor: codigo, ok: false, items: 0, detalle: 'No reconocí columnas de código y descripción en el CSV', duracion_ms: 0 };
     }
     try {
         await guardarItems(codigo, items, inicio);
         await registrarEstado(codigo, 'ok', `importado por CSV (${items.length} items)`, items.length);
-        return { proveedor: codigo, ok: true, items: items.length, duracion_ms: Date.now() - inicio.getTime() };
+        return { proveedor: codigo, ok: true, items: items.length, ...(propia?.avisos.length ? { avisos: propia.avisos } : {}), duracion_ms: Date.now() - inicio.getTime() };
     } catch (err) {
         return { proveedor: codigo, ok: false, items: 0, detalle: (err as Error).message, duracion_ms: Date.now() - inicio.getTime() };
     }

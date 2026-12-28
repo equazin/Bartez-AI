@@ -33,7 +33,10 @@ import { leerWeb, leyendoWeb } from './orchestrator/web_mapa.js';
 import { generarAnuncios, listarAnuncios, proponerAnuncios, proponerPausa } from './orchestrator/anuncios.js';
 import { adsConfig, canjearCodigo, desconectar as desconectarAds, estadoConexion as estadoAds, faltantesAds, stateValido, urlAutorizacion } from './connectors/google_ads.js';
 import { COSTO_ESTIMADO_POR_CASO, armarBanco, evaluacionEnCurso, iniciarEvaluacion } from './orchestrator/evaluacion.js';
-import { refrescarWebBartez, textoWebBartez } from './connectors/bartez_web.js';
+import { refrescarWebBartez, sitioWeb, textoWebBartez } from './connectors/bartez_web.js';
+import { registrarArca } from './rutas/arca.js';
+import { origenesWeb, registrarConsultaWeb } from './rutas/consulta_web.js';
+import { listaPropia, plantillaCsv } from './orchestrator/lista_propia.js';
 import { importarCsv, sincronizarProveedor, sincronizarTodos, tipoDeCambio } from './orchestrator/catalogo_proveedores.js';
 import { ajustesWa, avisoDeLaWeb, avisosActivos, borradorWhatsapp, crearClienteDesdeWa, descartarPropuestasWa, enviarPlantillaAMano, detalleConversacionWa, guardarAjustesWa, guardarPlantillasWa, listarConversacionesWa, listarPlantillasWa, minutosEntreSyncs, proponerPlantillaWa, proponerRespuestaWhatsapp, refrescarConversacionWa, responderWhatsappAMano, sincronizarWhatsapp, vincularClienteWa } from './orchestrator/whatsapp.js';
 import { archivoPorToken, enviarAdjuntoWhatsapp, MAX_BYTES_ADJUNTO, opcionesAdjuntoWa, urlAdjuntoWa } from './orchestrator/whatsapp_adjuntos.js';
@@ -43,6 +46,7 @@ import { generarPresupuestoPdf } from './pdf/presupuesto.js';
 import { importarHistorico, historicoConCliente } from './inbound/importar_historico.js';
 import { destilarLecciones, destilarPendientes, listarAprendizajes, olvidarCacheLecciones, registrarCorreccion } from './orchestrator/aprendizaje.js';
 import { actualizarMemoriasPendientes, descartarContactoDetectado, detalleContactoDetectado, detalleEmpresa, generarInformeCliente, listarEmpresasParaSeguimiento, promoverContactoDetectado } from './orchestrator/informe_cliente.js';
+import { E } from './config/perfil.js';
 
 // trustProxy: detrás del proxy de Railway, req.ip es la IP real del cliente.
 const app = Fastify({ logger: true, trustProxy: true });
@@ -53,6 +57,7 @@ const origenesPermitidos = [
     /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
     'https://equazin.github.io',
     ...(process.env.FRONTEND_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+    ...origenesWeb(),
 ];
 await app.register(cors, { origin: origenesPermitidos });
 // Chrome pide permiso explícito para que un sitio público hable con localhost.
@@ -62,6 +67,18 @@ app.addHook('onSend', async (req, reply) => {
     }
 });
 registrarAuth(app);
+if (E.facturacion === 'arca') registrarArca(app);
+registrarConsultaWeb(app);
+
+// Partes que esta empresa no usa: las rutas no existen para ella.
+const RUTAS_APAGADAS = [
+    ...(E.modulos.publicidad ? [] : ['/publicidad', '/ads']),
+    ...(E.facturacion === 'arca' ? ['/facturacion', '/facturas'] : []),
+];
+app.addHook('onRequest', async (req, reply) => {
+    const ruta = req.url.split('?')[0] ?? '';
+    if (req.method !== 'OPTIONS' && RUTAS_APAGADAS.some((r) => ruta === r || ruta.startsWith(`${r}/`))) return reply.code(404).send({ error: 'Esta parte no está activa' });
+});
 
 const TareaSchema = z.object({
     canal: z.enum(['correo', 'whatsapp', 'panel']),
@@ -384,6 +401,12 @@ app.post('/proveedores/:codigo/importar-csv', { bodyLimit: 30 * 1024 * 1024 }, a
     const parseo = CsvSchema.safeParse(req.body ?? {});
     if (!parseo.success) return res.status(400).send({ error: parseo.error.flatten() });
     return { resultado: await importarCsv(codigo, parseo.data.csv, parseo.data.moneda ?? 'USD') };
+});
+
+// Planilla de la lista propia, con los productos y envases ya puestos.
+app.get('/catalogo/plantilla', async (_req, res) => {
+    if (!listaPropia) return res.status(404).send({ error: 'Esta empresa carga las listas de sus proveedores' });
+    return res.header('content-type', 'text/csv; charset=utf-8').header('content-disposition', 'attachment; filename="lista-de-precios.csv"').send(plantillaCsv());
 });
 
 app.get('/catalogo/buscar', async (req) => {
@@ -710,9 +733,9 @@ app.get('/whatsapp/adjuntos/:id/url', async (req, res) => {
     catch (err) { return res.status(404).send({ error: (err as Error).message }); }
 });
 
-const LINK_VENCIDO = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bartez Tecnología</title>
+const LINK_VENCIDO = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${E.nombre}</title>
 <style>body{font-family:system-ui,sans-serif;background:#f4f6fb;color:#1e1e1e;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px}main{background:#fff;border-radius:12px;padding:28px;max-width:420px;box-shadow:0 2px 12px #0001}h1{font-size:18px;color:#1b3a8c;margin:0 0 8px}p{margin:0;line-height:1.5}</style></head>
-<body><main><h1>Este link ya no está disponible</h1><p>Pedinos el archivo de nuevo por WhatsApp y te lo volvemos a mandar.<br>Bartez Tecnología · bartez.com.ar</p></main></body></html>`;
+<body><main><h1>Este link ya no está disponible</h1><p>Pedinos el archivo de nuevo por WhatsApp y te lo volvemos a mandar.<br>${E.nombre} · ${E.web}</p></main></body></html>`;
 
 // Link que recibe el cliente por WhatsApp mientras la web no manda archivos.
 app.get('/d/:token', async (req, res) => {
@@ -1281,12 +1304,12 @@ app.post('/clientes/:id/contactar', async (req, res) => {
     const contextoExtra = parseo.data.contexto ? `\n\nContexto adicional del operador:\n${parseo.data.contexto}` : '';
     const texto =
         `PROSPECCIÓN — PRIMER CONTACTO EN FRÍO\n\n${ctxProspecto}${contextoExtra}\n\n` +
-        `Redactá un correo BREVE (máx 5 líneas) presentando Bartez Tecnología. ` +
-        `Contá qué hacemos (sacalo del bloque INFORMACIÓN DE BARTEZ del system prompt) en 1-2 líneas ` +
+        `Redactá un correo BREVE (máx 5 líneas) presentando ${E.nombre}. ` +
+        `Contá qué hacemos (sacalo del bloque INFORMACIÓN DE ${E.CORTO} del system prompt) en 1-2 líneas ` +
         `e invitá a que respondan si les interesa recibir más info o hablar de algún proyecto puntual. ` +
         `NO menciones nada operativo del prospecto (que abrió sucursal, que contrató gente, que se expandió, etc). ` +
         `NO uses la señal detectada como gancho — es un contacto en frío neutro y presentacional. ` +
-        `Cerrá firmando "Bartez Tecnología · www.bartez.com.ar".`;
+        `Cerrá firmando "${E.nombre} · ${sitioWeb()}".`;
 
     try {
         // Invoco al asistente directamente (no vía enrutar) porque no queremos que
@@ -1298,7 +1321,7 @@ app.post('/clientes/:id/contactar', async (req, res) => {
             metadata: {
                 emailDestino: cliente.email,
                 nombreDestino: cliente.nombre,
-                asuntoOriginal: `Bartez Tecnología — solución IT para ${cliente.nombre}`,
+                asuntoOriginal: E.asuntoContacto(cliente.nombre),
                 clasificacion: { categoria: 'cotizacion_vaga', prioridad: 'media', razon: 'primer contacto de prospección' },
             },
         });
@@ -1863,6 +1886,7 @@ async function main() {
     // Publicidad (fase 1, solo mirar): lectura semanal de la web, métricas diarias
     // de Google Ads y guardia de gasto cada 2 horas.
     const ZONA = { timezone: 'America/Argentina/Buenos_Aires' };
+    if (E.modulos.publicidad) {
     cron.schedule('0 6 * * 1', async () => {
         try { const r = await leerWeb(); app.log.info({ paginas: r.paginas, nuevas: r.nuevas.length, cambiadas: r.cambiadas.length, con_error: r.con_error.length, costo: r.costo_usd }, '[publicidad] web leída'); }
         catch (err) { app.log.error({ err }, '[publicidad] lectura de la web falló'); }
@@ -1872,11 +1896,13 @@ async function main() {
         try { if ((await estadoAds()).conectado) app.log.info(await sincronizarAds({ dias: 3 }), '[publicidad] métricas del día'); }
         catch (err) { app.log.error({ err }, '[publicidad] sincronización diaria falló'); }
     }, ZONA);
+    }
     // Facturas mandadas a Asimov: ver si ya las autorizaron (o ARCA las rechazó).
-    cron.schedule('*/10 7-22 * * 1-6', async () => {
+    if (E.facturacion === 'asimov') cron.schedule('*/10 7-22 * * 1-6', async () => {
         if (!asimovConfigurado().ok) return;
         try { await seguirFacturas(); } catch (err) { console.warn('[facturas] seguimiento:', (err as Error).message); }
     }, { timezone: 'America/Argentina/Buenos_Aires' });
+    if (E.modulos.publicidad) {
     cron.schedule('0 8-21/2 * * *', async () => {
         try { const r = await guardiaPublicidad(); if (r.alertas) app.log.info(r, '[publicidad] guardia con alertas'); }
         catch (err) { app.log.error({ err }, '[publicidad] guardia falló'); }
@@ -1893,6 +1919,7 @@ async function main() {
             if (!data?.valor) { const r = await leerWeb(); app.log.info({ paginas: r.paginas, fichas: r.fichas, costo: r.costo_usd }, '[publicidad] primera lectura de la web'); }
         } catch (err) { app.log.warn({ err }, '[publicidad] primera lectura de la web falló'); }
     }, 60_000);
+    }
 
     // Cron semanal — lunes 8 AM AR — informe de Analítica.
     cron.schedule('0 8 * * 1', async () => {

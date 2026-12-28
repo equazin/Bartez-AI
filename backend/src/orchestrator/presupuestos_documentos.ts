@@ -8,13 +8,14 @@
 
 import { supabase } from '../connectors/supabase.js';
 import { tipoDeCambio } from './catalogo_proveedores.js';
+import { E } from '../config/perfil.js';
 
 export interface OpcionPresupuesto { nombre: string; total: number }
 
 export interface DatosPresupuesto {
     // 'desconocido': no dice de quién es (una foto, una lista suelta). Como lo
     // subió Andrés a la ficha del cliente, cuenta como de Bartez.
-    emisor: 'bartez' | 'otro' | 'desconocido';
+    emisor: 'bartez' | 'otro' | 'desconocido';   // 'bartez' = lo emitió la empresa propia (valor ya guardado en la base)
     emisor_nombre: string | null;
     para: string | null;
     numero: string | null;
@@ -91,7 +92,7 @@ export function normalizarPresupuesto(raw: unknown): DatosPresupuesto | null {
     const tc = numeroDe(p.tipo_cambio);
     const emisor = String(p.emisor ?? '').toLowerCase();
     return {
-        emisor: emisor === 'bartez' ? 'bartez' : emisor === 'otro' ? 'otro' : 'desconocido',
+        emisor: emisor === E.id ? 'bartez' : emisor === 'otro' ? 'otro' : 'desconocido',
         emisor_nombre: texto(p.emisor_nombre, 120),
         para: texto(p.para, 120),
         numero: texto(p.numero, 40),

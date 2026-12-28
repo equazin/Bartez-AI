@@ -6,11 +6,11 @@ import { readFileSync } from 'node:fs';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { EMPRESA } from '../config/empresa.js';
+import { E } from '../config/perfil.js';
+import type { RGB } from '../config/perfiles/tipos.js';
 
-type RGB = [number, number, number];
-const AZUL_OSCURO: RGB = [27, 58, 140];
-const AZUL: RGB = [0, 102, 255];
-const AZUL_TABLA: RGB = [59, 130, 221];
+// Los colores salen de la marca de cada empresa.
+const { oscuro: OSCURO, principal: PRINCIPAL, tabla: TABLA } = E.colores;
 const TEXTO: RGB = [30, 30, 30];
 const GRIS: RGB = [110, 115, 125];
 const LINEA: RGB = [220, 224, 232];
@@ -34,7 +34,7 @@ const fechaAr = (f: string) => f.slice(0, 10).split('-').reverse().join('/');
 
 let logoCache: string | null = null;
 function logo(): string {
-    if (!logoCache) logoCache = `data:image/png;base64,${readFileSync(new URL('../../assets/logo-bartez.png', import.meta.url)).toString('base64')}`;
+    if (!logoCache) logoCache = `data:image/png;base64,${readFileSync(new URL(`../../assets/${E.logo.archivo}`, import.meta.url)).toString('base64')}`;
     return logoCache;
 }
 
@@ -45,8 +45,8 @@ export function generarProformaPdf(d: DatosProforma): { pdf: Buffer; archivo: st
     const M = 18;
 
     // ---- Encabezado ----
-    doc.addImage(logo(), 'PNG', M, 12, 54, 13.8);
-    doc.setFont('helvetica', 'bold').setFontSize(22).setTextColor(...AZUL_OSCURO);
+    doc.addImage(logo(), 'PNG', M, 12, E.logo.ancho, E.logo.alto);
+    doc.setFont('helvetica', 'bold').setFontSize(22).setTextColor(...OSCURO);
     doc.text('PROFORMA', W - M, 20, { align: 'right' });
     doc.setFontSize(10).setTextColor(...ROJO);
     doc.text(`Borrador de Factura ${d.tipo} · sin validez fiscal`, W - M, 26.5, { align: 'right' });
@@ -55,12 +55,12 @@ export function generarProformaPdf(d: DatosProforma): { pdf: Buffer; archivo: st
     doc.text(`${EMPRESA.descripcion}  -  ${EMPRESA.titular}  -  CUIT ${EMPRESA.cuit}  -  Responsable Inscripto`, M, 34);
     doc.text(`${EMPRESA.direccion}  -  ${EMPRESA.telefono}  -  ${EMPRESA.web}`, M, 38);
     doc.text(`Fecha: ${fechaAr(d.fecha)}`, W - M, 34, { align: 'right' });
-    doc.setDrawColor(...AZUL).setLineWidth(0.6).line(M, 40.5, W - M, 40.5);
+    doc.setDrawColor(...PRINCIPAL).setLineWidth(0.6).line(M, 40.5, W - M, 40.5);
     doc.setLineWidth(0.2).line(M, 41.6, W - M, 41.6);
 
     // ---- Cliente ----
     let y = 50;
-    doc.setFont('helvetica', 'bold').setFontSize(10).setTextColor(...AZUL_OSCURO);
+    doc.setFont('helvetica', 'bold').setFontSize(10).setTextColor(...OSCURO);
     doc.text('CLIENTE', M, y);
     y += 7;
     doc.setFontSize(13).setTextColor(...TEXTO);
@@ -121,7 +121,7 @@ export function generarProformaPdf(d: DatosProforma): { pdf: Buffer; archivo: st
         showFoot: 'lastPage',
         theme: 'plain',
         styles: { font: 'helvetica', fontSize: 9, cellPadding: { top: 2.4, bottom: 2.4, left: 3, right: 3 }, textColor: TEXTO, lineColor: LINEA },
-        headStyles: { fillColor: AZUL_TABLA, textColor: 255, fontStyle: 'bold' },
+        headStyles: { fillColor: TABLA, textColor: 255, fontStyle: 'bold' },
         bodyStyles: { lineWidth: { bottom: 0.2 } },
         footStyles: { fillColor: [255, 255, 255], textColor: TEXTO, fontStyle: 'normal', lineWidth: { bottom: 0.2 } },
         columnStyles: {
@@ -141,7 +141,7 @@ export function generarProformaPdf(d: DatosProforma): { pdf: Buffer; archivo: st
     y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
 
     if (y > H - 60) { doc.addPage(); y = 20; }
-    doc.setFillColor(...AZUL_OSCURO).rect(M, y, W - 2 * M, 11, 'F');
+    doc.setFillColor(...OSCURO).rect(M, y, W - 2 * M, 11, 'F');
     doc.setFont('helvetica', 'bold').setFontSize(12).setTextColor(255, 255, 255);
     doc.text('TOTAL', M + 3, y + 7.4);
     doc.text(pesos(d.total), W - M - 3, y + 7.4, { align: 'right' });
@@ -176,7 +176,7 @@ export function generarProformaPdf(d: DatosProforma): { pdf: Buffer; archivo: st
         doc.setFont('helvetica', 'bold').setFontSize(80).setTextColor(...ROJO);
         doc.text('PROFORMA', W / 2, H / 2 + 20, { align: 'center', angle: 35 });
         doc.restoreGraphicsState();
-        doc.setDrawColor(...AZUL).setLineWidth(0.4).line(M, H - 17, W - M, H - 17);
+        doc.setDrawColor(...PRINCIPAL).setLineWidth(0.4).line(M, H - 17, W - M, H - 17);
         doc.setFont('helvetica', 'normal').setFontSize(7.8).setTextColor(...GRIS);
         doc.text(`${EMPRESA.nombre}  -  Proforma sin validez fiscal`, M, H - 12);
         doc.text(`Página ${i}${paginas > 1 ? ` de ${paginas}` : ''}`, W - M, H - 12, { align: 'right' });

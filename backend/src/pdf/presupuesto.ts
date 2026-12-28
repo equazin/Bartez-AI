@@ -7,14 +7,14 @@ import { readFileSync } from 'node:fs';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { CIERRE, CONDICIONES, EMPRESA, NOTA_PRECIOS } from '../config/empresa.js';
+import { E } from '../config/perfil.js';
+import type { RGB } from '../config/perfiles/tipos.js';
 import type { CotizacionGuardada } from '../orchestrator/cotizador.js';
 
 type Cotizacion = Pick<CotizacionGuardada, 'lineas' | 'titulo' | 'datos_cliente' | 'creado_en' | 'subtotal_usd' | 'total_usd'>;
 
-type RGB = [number, number, number];
-const AZUL_OSCURO: RGB = [27, 58, 140];
-const AZUL: RGB = [0, 102, 255];
-const AZUL_TABLA: RGB = [59, 130, 221];
+// Los colores salen de la marca de cada empresa.
+const { oscuro: OSCURO, principal: PRINCIPAL, tabla: TABLA } = E.colores;
 const TEXTO: RGB = [30, 30, 30];
 const GRIS: RGB = [110, 115, 125];
 const FONDO_ETIQ: RGB = [236, 240, 247];
@@ -41,13 +41,13 @@ export function objetoPorDefecto(c: Cotizacion): string {
         return `Provisión de ${l.cantidad} x ${descripcionCliente(l.elegido!.descripcion, l.elegido!.marca)}.`;
     }
     const unidades = lineas.reduce((s, l) => s + l.cantidad, 0);
-    return `Provisión de equipamiento IT según detalle: ${lineas.length} ítems, ${unidades} unidades en total.`;
+    return `${E.presupuesto.objeto}: ${lineas.length} ítems, ${unidades} unidades en total.`;
 }
 
 let logoCache: string | null = null;
 function cargarLogo(): string {
     if (!logoCache) {
-        const png = readFileSync(new URL('../../assets/logo-bartez.png', import.meta.url));
+        const png = readFileSync(new URL(`../../assets/${E.logo.archivo}`, import.meta.url));
         logoCache = `data:image/png;base64,${png.toString('base64')}`;
     }
     return logoCache;
@@ -72,10 +72,10 @@ export function generarPresupuestoPdf(c: Cotizacion, numero?: number | null): { 
     const cliente = (c.titulo ?? '').trim();
 
     // ---- Encabezado ----
-    doc.addImage(logo, 'PNG', M, 12, 54, 13.8);
-    doc.setFont('helvetica', 'bold').setFontSize(22).setTextColor(...AZUL_OSCURO);
+    doc.addImage(logo, 'PNG', M, 12, E.logo.ancho, E.logo.alto);
+    doc.setFont('helvetica', 'bold').setFontSize(22).setTextColor(...OSCURO);
     doc.text('PRESUPUESTO', W - M, 21, { align: 'right' });
-    doc.setFontSize(12).setTextColor(...AZUL);
+    doc.setFontSize(12).setTextColor(...PRINCIPAL);
     doc.text(`N ${num}`, W - M, 28, { align: 'right' });
 
     doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(...GRIS);
@@ -83,13 +83,13 @@ export function generarPresupuestoPdf(c: Cotizacion, numero?: number | null): { 
     doc.text(`${EMPRESA.direccion}  -  ${EMPRESA.telefono}  -  ${EMPRESA.web}`, M, 38);
     doc.text(`Fecha: ${fecha}`, W - M, 34, { align: 'right' });
     if (cliente) doc.text(`Cliente: ${cliente}`, W - M, 38, { align: 'right' });
-    doc.setDrawColor(...AZUL).setLineWidth(0.6).line(M, 40.5, W - M, 40.5);
+    doc.setDrawColor(...PRINCIPAL).setLineWidth(0.6).line(M, 40.5, W - M, 40.5);
     doc.setLineWidth(0.2).line(M, 41.6, W - M, 41.6);
 
     // ---- Presupuesto para / Objeto ----
     const mitad = W / 2;
     let yIzq = 51;
-    doc.setFont('helvetica', 'bold').setFontSize(10).setTextColor(...AZUL_OSCURO);
+    doc.setFont('helvetica', 'bold').setFontSize(10).setTextColor(...OSCURO);
     doc.text('PRESUPUESTO PARA', M, yIzq);
     yIzq += 8;
     doc.setFontSize(15).setTextColor(...TEXTO);
@@ -109,7 +109,7 @@ export function generarPresupuestoPdf(c: Cotizacion, numero?: number | null): { 
 
     let yDer = 51;
     const xDer = mitad + 4;
-    doc.setFont('helvetica', 'bold').setFontSize(10).setTextColor(...AZUL_OSCURO);
+    doc.setFont('helvetica', 'bold').setFontSize(10).setTextColor(...OSCURO);
     doc.text('OBJETO DEL PRESUPUESTO', xDer, yDer);
     yDer += 6;
     doc.setFont('helvetica', 'normal').setFontSize(9.5).setTextColor(...TEXTO);
@@ -122,7 +122,7 @@ export function generarPresupuestoPdf(c: Cotizacion, numero?: number | null): { 
     let y = yBloque + 9;
 
     // ---- Detalle ----
-    doc.setFont('helvetica', 'bold').setFontSize(13).setTextColor(...AZUL_OSCURO);
+    doc.setFont('helvetica', 'bold').setFontSize(13).setTextColor(...OSCURO);
     doc.text('Detalle', M, y);
     y += 3;
 
@@ -150,7 +150,7 @@ export function generarPresupuestoPdf(c: Cotizacion, numero?: number | null): { 
         showFoot: 'lastPage',
         theme: 'plain',
         styles: { font: 'helvetica', fontSize: 9, cellPadding: { top: 2.6, bottom: 2.6, left: 3, right: 3 }, textColor: TEXTO, lineColor: LINEA },
-        headStyles: { fillColor: AZUL_TABLA, textColor: 255, fontStyle: 'bold' },
+        headStyles: { fillColor: TABLA, textColor: 255, fontStyle: 'bold' },
         bodyStyles: { lineWidth: { bottom: 0.2 } },
         footStyles: { fillColor: [255, 255, 255], textColor: TEXTO, fontStyle: 'normal', lineWidth: { bottom: 0.2 } },
         columnStyles: {
@@ -170,7 +170,7 @@ export function generarPresupuestoPdf(c: Cotizacion, numero?: number | null): { 
 
     // Barra de TOTAL FINAL.
     if (y > H - 60) { doc.addPage(); y = 20; }
-    doc.setFillColor(...AZUL_OSCURO).rect(M, y, W - 2 * M, 11, 'F');
+    doc.setFillColor(...OSCURO).rect(M, y, W - 2 * M, 11, 'F');
     doc.setFont('helvetica', 'bold').setFontSize(12).setTextColor(255, 255, 255);
     doc.text('TOTAL FINAL', M + 3, y + 7.4);
     doc.text(usd(c.total_usd), W - M - 3, y + 7.4, { align: 'right' });
@@ -183,7 +183,7 @@ export function generarPresupuestoPdf(c: Cotizacion, numero?: number | null): { 
 
     // ---- Condiciones comerciales ----
     if (y > H - 75) { doc.addPage(); y = 20; }
-    doc.setFont('helvetica', 'bold').setFontSize(13).setTextColor(...AZUL_OSCURO);
+    doc.setFont('helvetica', 'bold').setFontSize(13).setTextColor(...OSCURO);
     doc.text('Condiciones comerciales', M, y);
     autoTable(doc, {
         startY: y + 3,
@@ -203,9 +203,9 @@ export function generarPresupuestoPdf(c: Cotizacion, numero?: number | null): { 
     const paginas = doc.getNumberOfPages();
     for (let i = 1; i <= paginas; i++) {
         doc.setPage(i);
-        doc.setDrawColor(...AZUL).setLineWidth(0.4).line(M, H - 17, W - M, H - 17);
+        doc.setDrawColor(...PRINCIPAL).setLineWidth(0.4).line(M, H - 17, W - M, H - 17);
         doc.setFont('helvetica', 'normal').setFontSize(7.8).setTextColor(...GRIS);
-        doc.text(`${EMPRESA.nombre}  -  ${EMPRESA.descripcion}  -  Rosario, Santa Fe`, M, H - 12);
+        doc.text(`${EMPRESA.nombre}  -  ${EMPRESA.descripcion}  -  ${E.empresa.localidad}`, M, H - 12);
         doc.text(`Página ${i}${paginas > 1 ? ` de ${paginas}` : ''}`, W - M, H - 12, { align: 'right' });
     }
 

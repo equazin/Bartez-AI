@@ -12,6 +12,10 @@ import { ejecutarCampania } from './campanias.js';
 import { numeroPresupuesto, obtenerCotizacion } from './cotizador.js';
 import { generarPresupuestoPdf } from '../pdf/presupuesto.js';
 import { actualizarProspectoEnNotion, crearNotaEnNotion, crearProspectoEnNotion, crearTareaEnNotion, TareaNueva } from './notion_sync.js';
+import { E } from '../config/perfil.js';
+import { datosFiscales } from '../arca/config.js';
+import { factura } from '../arca/facturas.js';
+import { generarFacturaPdf } from '../pdf/factura.js';
 
 const CATEGORIAS_A_NOTA = new Set(['queja', 'cotizacion_detalle', 'soporte']);
 
@@ -64,6 +68,14 @@ export async function ejecutarAccion(a: AccionAEjecutar): Promise<ResultadoEjecu
                 const { pdf, archivo } = generarPresupuestoPdf(q, numero);
                 adjuntos.push({ nombre: archivo, contenido: pdf });
             }
+            // Factura o nota de crédito adjunta: solo si está autorizada.
+            const facturaId = typeof p.factura_arca_id === 'string' ? p.factura_arca_id : null;
+            if (facturaId) {
+                const f = await factura(facturaId);
+                if (f?.estado !== 'autorizada' || f.ambiente !== 'produccion') return { ok: false, detalle: 'La factura adjunta no está autorizada por ARCA' };
+                const { pdf, archivo } = await generarFacturaPdf(f, await datosFiscales());
+                adjuntos.push({ nombre: archivo, contenido: pdf });
+            }
 
             let messageId: string | undefined;
             if (!ferozoConfigurado && !envioPorApi) {
@@ -81,7 +93,7 @@ export async function ejecutarAccion(a: AccionAEjecutar): Promise<ResultadoEjecu
                 // Queda en la línea de tiempo del cliente al instante.
                 await registrarCorreoEnHistoria({
                     direccion: 'saliente', de: casillaCorreo, para, asunto, cuerpo, messageId,
-                    clienteId, carpeta: 'Enviados por Bartez AI',
+                    clienteId, carpeta: `Enviados por ${E.ia}`,
                 });
             }
 

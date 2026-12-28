@@ -21,6 +21,7 @@ import {
 } from '../api/client.ts';
 import { ConfigPlantillas, RetomarConPlantilla } from './whatsapp/Plantillas.tsx';
 import { AdjuntoElegido, ElegirAdjunto } from './whatsapp/Adjuntar.tsx';
+import { marca } from '@marca';
 
 type Filtro = 'todas' | 'escaladas' | 'ventana' | 'pendientes' | 'sin_cliente';
 
@@ -29,7 +30,7 @@ const ESTADOS: Record<string, string> = {
     active: 'La atiende el bot',
     pending_lead_confirmation: 'Bot esperando confirmación',
 };
-const QUIEN: Record<string, string> = { cliente: 'Cliente', bot: 'Bot web', humano: 'Bartez' };
+const QUIEN: Record<string, string> = { cliente: 'Cliente', bot: 'Bot web', humano: marca.corto };
 // Lo que mandó el cliente sin texto (la web no deja ver el archivo desde acá).
 const SIN_TEXTO: Record<string, string> = {
     image: '📷 Foto', document: '📄 Archivo', audio: '🎤 Audio', voice: '🎤 Audio', video: '🎥 Video', sticker: 'Sticker', location: '📍 Ubicación',
@@ -272,7 +273,7 @@ export function WhatsApp() {
     }
 
     async function cambiarFirma() {
-        const v = window.prompt('¿Con qué nombre se presenta Bartez cuando redacta por WhatsApp? (vacío = sin nombre, "del equipo comercial")', firma ?? '');
+        const v = window.prompt(`¿Con qué nombre se presenta ${marca.corto} cuando redacta por WhatsApp? (vacío = sin nombre, "del equipo comercial")`, firma ?? '');
         if (v === null) return;
         try { setFirma((await guardarAjustesWhatsapp({ presentarse_como: v.trim() })).ajustes.presentarse_como); }
         catch (e) { setError((e as Error).message); }
@@ -328,13 +329,13 @@ export function WhatsApp() {
                 <div>
                     <h2>WhatsApp</h2>
                     <p className="sub">
-                        Conversaciones del bot de bartez.com.ar. Respondé desde acá: lo que escribís sale directo, Bartez te lo
+                        Conversaciones del bot de {marca.web}. Respondé desde acá: lo que escribís sale directo, {marca.corto} te lo
                         redacta si querés y con 📎 mandás presupuestos y archivos. Se actualiza sola.
                     </p>
                 </div>
                 <div className="wa-cab-acciones">
                     {firma !== null && (
-                        <button className="secundario" onClick={cambiarFirma} title="Nombre con el que se presenta Bartez cuando redacta">
+                        <button className="secundario" onClick={cambiarFirma} title={`Nombre con el que se presenta ${marca.corto} cuando redacta`}>
                             {firma ? <>Te presentás como <strong>{firma}</strong></> : 'Sin nombre al presentarse'}
                         </button>
                     )}
@@ -457,7 +458,7 @@ export function WhatsApp() {
                                 )}
                                 {actual.en_ventana && propuesta && desdePropuesta !== propuesta.accion_id && (
                                     <div className="wa-sugerida">
-                                        <span className="wa-sugerida-etq">✦ Bartez propuso esta respuesta (está en Para aprobar)</span>
+                                        <span className="wa-sugerida-etq">✦ {marca.corto} propuso esta respuesta (está en Para aprobar)</span>
                                         <p>{propuesta.cuerpo}</p>
                                         <div className="wa-sugerida-acc">
                                             <button type="button" className="enlace" onClick={usarPropuesta}>Usar y editar</button>
@@ -493,7 +494,7 @@ export function WhatsApp() {
                                             }}
                                             placeholder={adjunto
                                                 ? 'Escribí algo para acompañar el archivo (opcional)…'
-                                                : 'Escribí tu respuesta… (o escribí la idea y tocá «Mejorar con Bartez»)'}
+                                                : `Escribí tu respuesta… (o escribí la idea y tocá «Mejorar con ${marca.corto}»)`}
                                             disabled={ocupado === 'enviar'}
                                         />
                                         {errorEnvio && <p className="wa-error" role="alert">{errorEnvio}</p>}
@@ -507,7 +508,7 @@ export function WhatsApp() {
                                                 <span aria-hidden="true">📎</span><span className="wa-clip-txt"> Adjuntar</span>
                                             </button>
                                             <button type="button" className="secundario" onClick={redactarConBartez} disabled={ocupado === 'borrador' || ocupado === 'enviar'}>
-                                                {ocupado === 'borrador' ? 'Redactando…' : texto.trim() ? '✦ Mejorar con Bartez' : '✦ Redactar con Bartez'}
+                                                {ocupado === 'borrador' ? 'Redactando…' : texto.trim() ? `✦ Mejorar con ${marca.corto}` : `✦ Redactar con ${marca.corto}`}
                                             </button>
                                             <span className="tenue wa-atajo">{esTactil() ? '' : 'Enter envía · Shift + Enter, otra línea'}</span>
                                             <button type="button" className="primario" onClick={enviar} disabled={(!texto.trim() && !adjunto) || ocupado === 'enviar'}>

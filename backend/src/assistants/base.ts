@@ -6,6 +6,7 @@ import { anthropic, calcularCosto, idModelo, maxTokens, opcionesModelo, textoDe 
 import { conLecciones } from '../orchestrator/aprendizaje.js';
 import { conMemoria } from '../orchestrator/memoria.js';
 import type { Asistente, AsistenteConfig, ResultadoAsistente, TareaEntrante } from '../orchestrator/types.js';
+import { E } from '../config/perfil.js';
 
 // Bloque de fecha que se inyecta al inicio del system prompt de todos los
 // asistentes. Sin esto, el LLM usa la fecha de su entrenamiento (2024/2025)
@@ -61,7 +62,7 @@ export abstract class AsistenteBase implements Asistente {
     }
 
     protected async construirSystem(tarea: TareaEntrante): Promise<string> {
-        const promptBase = this.config.prompt || `Sos el asistente de ${this.config.area} de Bartez AI.`;
+        const promptBase = this.config.prompt || `Sos el asistente de ${this.config.area} de ${E.ia}.`;
         // Si atiende a un cliente, se suma lo que Bartez ya sabe de él (notas, documentos, último informe).
         return conMemoria(await conLecciones(`${contextoFecha()}\n\n${promptBase}`, this.config.id), tarea.clienteId);
     }

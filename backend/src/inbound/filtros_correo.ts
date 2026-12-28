@@ -10,22 +10,22 @@
 
 import { supabase } from '../connectors/supabase.js';
 import { anthropic, calcularCosto, idModelo, maxTokens, opcionesModelo } from '../connectors/anthropic.js';
+import { E } from '../config/perfil.js';
 
-export const DOMINIO_PROPIO = 'bartez.com.ar';
+export const DOMINIO_PROPIO = E.dominio;
+const AVISO_PROPIO = new RegExp(`^\\s*(re:\\s*)*\\[${E.ia}\\]`, 'i');
 
 // Mayoristas, distribuidores y fabricantes conocidos. Otros se marcan desde la
 // ficha (estado "Proveedor").
-export const DOMINIOS_PROVEEDORES = [
-    'grupoair.com.ar', 'air-intra.com', 'tanyx.com.ar', 'elit.com.ar', 'invid.com.ar', 'invidcomputers.com',
-    'netpointar.com', 'lenovo.com', 'dell.com', 'hp.com', 'hpe.com', 'synology.com', 'ingrammicro.com',
-    'gruponucleo.com.ar', 'stylus.com.ar', 'solutionbox.com.ar', 'microglobal.com.ar', 'pcarts.com.ar',
-];
+export const DOMINIOS_PROVEEDORES = E.dominiosProveedores;
 
 const dominio = (email: string) => email.trim().toLowerCase().split('@')[1] ?? '';
 const coincide = (d: string, lista: string[]) => lista.some((x) => d === x || d.endsWith(`.${x}`));
 
 export function esCorreoPropio(de: string, asunto: string): boolean {
-    return coincide(dominio(de), [DOMINIO_PROPIO]) || /^\s*(re:\s*)*\[bartez ai\]/i.test(asunto);
+    // La casilla conectada es propia aunque sea de un correo gratuito.
+    const casilla = (process.env.FEROZO_EMAIL ?? '').trim().toLowerCase();
+    return coincide(dominio(de), [DOMINIO_PROPIO]) || (!!casilla && de.trim().toLowerCase() === casilla) || AVISO_PROPIO.test(asunto);
 }
 
 export function esLeadWeb(asunto: string): boolean {
@@ -79,9 +79,9 @@ export async function leerCorreoDeProveedor(c: { de: string; asunto: string; cue
         const r = await anthropic.messages.create({
             ...opcionesModelo('haiku'),
             max_tokens: maxTokens('haiku', 200),
-            system: `Sos el asistente de Bartez Tecnología (mayorista de IT en Rosario). Te llega un correo de un PROVEEDOR (mayorista, distribuidor o fabricante que le vende a Bartez). Nunca se le responde solo.
-Decidí si trae una cotización, proforma, precios, disponibilidad o plazo de entrega que Andrés tenga que usar para armarle el presupuesto a un cliente.
-Respondé SOLO JSON: {"cotizacion": true|false, "tarea": "Acción en una línea para Andrés, ej: \\"Armar presupuesto al cliente con la cotización de Grupo Air (Server Dell R760 con GPU)\\"" o null}.
+            system: `Sos el asistente de ${E.nombre} (${E.resumen}). Te llega un correo de un PROVEEDOR (mayorista, distribuidor o fabricante que le vende a ${E.corto}). Nunca se le responde solo.
+Decidí si trae una cotización, proforma, precios, disponibilidad o plazo de entrega que ${E.operador} tenga que usar${E.usoCotizacionProveedor}.
+Respondé SOLO JSON: {"cotizacion": true|false, "tarea": "Acción en una línea para ${E.operador}, ej: \\"${E.ejemploTarea}\\"" o null}.
 Si es un acuse ("enviado a cotizar, te aviso"), una promoción o algo informativo, cotizacion=false y tarea=null.`,
             messages: [{ role: 'user', content: `De: ${c.de}\nAsunto: ${c.asunto}\n\n${c.cuerpo.slice(0, 3000)}` }],
         });

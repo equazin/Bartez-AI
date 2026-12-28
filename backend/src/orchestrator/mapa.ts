@@ -7,6 +7,7 @@
 
 import { supabase } from '../connectors/supabase.js';
 import { presupuestosSinRespuesta } from './cotizador.js';
+import { E } from '../config/perfil.js';
 
 const TZ = 'America/Argentina/Buenos_Aires';
 const DIA_MS = 86_400_000;
@@ -243,10 +244,10 @@ export async function calcularMapa(forzar = false): Promise<Mapa> {
                 subtitulo: `${p ? `ICP ${p}/10 · ` : ''}${intentos ? `${intentos} ${intentos === 1 ? 'contacto' : 'contactos'}` : 'sin contactar'}`,
                 urgente: false, consultas: 0, presupuestos: 0, en_juego_usd: null, dias_sin_respuesta: null, compras: null,
                 historia: [{ fecha: c.creado_en, texto: 'Encontrado por Prospección', tipo: 'contacto' as const }, ...(c.ultimo_contacto_en ? [{ fecha: c.ultimo_contacto_en, texto: 'Último contacto', tipo: 'contacto' as const }] : [])],
-                sugerencia: intentos ? 'Ya hubo contacto. Seguimientos lo retoma si no responde.' : 'Todavía no le escribimos. Un primer correo corto presentando Bartez.',
+                sugerencia: intentos ? 'Ya hubo contacto. Seguimientos lo retoma si no responde.' : `Todavía no le escribimos. Un primer correo corto presentando ${E.corto}.`,
                 acciones: intentos
                     ? [{ etiqueta: 'Ver prospecto', tipo: 'ir' as const, destino: 'prospeccion' as const }]
-                    : [{ etiqueta: 'Escribirle', tipo: 'chat' as const, texto: `Redactá un primer correo para ${c.nombre} presentando Bartez Tecnología.` }, { etiqueta: 'Ver prospecto', tipo: 'ir' as const, destino: 'prospeccion' as const }],
+                    : [{ etiqueta: 'Escribirle', tipo: 'chat' as const, texto: `Redactá un primer correo para ${c.nombre} presentando ${E.nombre}.` }, { etiqueta: 'Ver prospecto', tipo: 'ir' as const, destino: 'prospeccion' as const }],
             };
         });
 

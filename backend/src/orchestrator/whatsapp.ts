@@ -28,10 +28,11 @@ import { conLecciones, registrarCorreccion } from './aprendizaje.js';
 import { historicoConCliente } from '../inbound/importar_historico.js';
 import { bloqueMemoria } from './memoria.js';
 import { claveTelefono } from './clientes.js';
+import { E } from '../config/perfil.js';
 
 const VENTANA_MS = 24 * 3600_000;
 
-const PROMPT_DEFAULT = `Sos quien atiende el WhatsApp comercial de Bartez Tecnología, distribuidor
+const PROMPT_DEFAULT = E.prompts.whatsapp ?? `Sos quien atiende el WhatsApp comercial de ${E.nombre}, distribuidor
 mayorista de IT en Rosario (Santa Fe) que vende a empresas, organismos y
 revendedores de todo el país.
 
@@ -81,10 +82,10 @@ function bloqueIdentidad(nombre: string): string {
     return [
         'QUIÉN RESPONDE:',
         nombre
-            ? `- Escribís en nombre de ${nombre}, del equipo comercial de Bartez. Si te presentás, sos ${nombre}; nunca uses otro nombre.`
-            : '- Si te presentás, decí solo que sos del equipo comercial de Bartez, sin nombre propio.',
+            ? `- Escribís en nombre de ${nombre}, del equipo comercial de ${E.corto}. Si te presentás, sos ${nombre}; nunca uses otro nombre.`
+            : `- Si te presentás, decí solo que sos del equipo comercial de ${E.corto}, sin nombre propio.`,
         '- Nunca inventes nombres de personas: ni el tuyo ni los de otros.',
-        '- Si Bartez ya le venía escribiendo en esta conversación, no hace falta presentarse de nuevo.',
+        `- Si ${E.corto} ya le venía escribiendo en esta conversación, no hace falta presentarse de nuevo.`,
     ].join('\n');
 }
 
@@ -406,7 +407,7 @@ async function redactarWhatsapp(
         const correos = await historicoConCliente(conv.cliente_id, 5);
         if (correos.length > 0) {
             bloqueCorreos = '\n\nCORREOS RECIENTES CON ESTE CLIENTE:\n' + correos.slice().reverse().map((h) =>
-                `[${new Date(h.fecha).toISOString().slice(0, 10)}] ${h.direccion === 'saliente' ? 'BARTEZ →' : 'CLIENTE →'} ${h.asunto ?? ''}\n${(h.cuerpo ?? '').replace(/\s+/g, ' ').slice(0, 300)}`,
+                `[${new Date(h.fecha).toISOString().slice(0, 10)}] ${h.direccion === 'saliente' ? `${E.CORTO} →` : 'CLIENTE →'} ${h.asunto ?? ''}\n${(h.cuerpo ?? '').replace(/\s+/g, ' ').slice(0, 300)}`,
             ).join('\n\n');
         }
     }
@@ -417,10 +418,10 @@ async function redactarWhatsapp(
         promptBase,
         bloqueIdentidad(presentarse_como),
         contextoFecha(),
-        web ? `\nINFORMACIÓN DE BARTEZ (de la web):\n${web}` : '',
+        web ? `\nINFORMACIÓN DE ${E.CORTO} (de la web):\n${web}` : '',
     ].join('\n'), fila?.id as string | undefined);
 
-    const quien = (o: string) => (o === 'cliente' ? 'CLIENTE' : o === 'bot' ? 'BOT WEB' : 'BARTEZ');
+    const quien = (o: string) => (o === 'cliente' ? 'CLIENTE' : o === 'bot' ? 'BOT WEB' : E.CORTO);
     const hilo = msgs.map((m) =>
         `[${new Date(m.creado_en).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })}] ${quien(m.origen)}: ${(m.cuerpo ?? '(sin texto)').slice(0, 600)}`,
     ).join('\n');
@@ -439,7 +440,7 @@ async function redactarWhatsapp(
         opts.borrador_operador?.trim()
             ? `\nLO QUE QUIERE DECIR EL OPERADOR (un borrador o una indicación): respetá lo que quiere decir y dejalo listo para enviar, sin agregar datos que no estén:\n${opts.borrador_operador.trim().slice(0, 3000)}`
             : null,
-        '\nRedactá el próximo mensaje de Bartez para este cliente.',
+        `\nRedactá el próximo mensaje de ${E.corto} para este cliente.`,
     ].filter(Boolean).join('\n');
 
     const inicio = Date.now();

@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Home } from './components/Home.tsx';
-import logoOscuro from './assets/bartez-marca-oscura.webp';
-import logoBlanco from './assets/bartez-marca-blanca.webp';
 import { Chat } from './components/Chat.tsx';
 import { Acciones } from './components/Acciones.tsx';
 import { Asistentes } from './components/Asistentes.tsx';
@@ -11,11 +9,13 @@ import { Seguimientos } from './components/Seguimientos.tsx';
 import { Cotizador } from './components/Cotizador.tsx';
 import { Publicidad } from './components/Publicidad.tsx';
 import { Facturacion } from './components/Facturacion.tsx';
+import { FacturacionArca } from './components/FacturacionArca.tsx';
 import { Login } from './components/Login.tsx';
 import { WhatsApp } from './components/WhatsApp.tsx';
 import { NotionPanel } from './components/NotionPanel.tsx';
 import { EVENTO_RESUELTA } from './components/Deshacer.tsx';
 import { BACKEND_ES_DEMO, BACKEND_NORMAL_ES_LOCAL, BACKEND_URL, EVENTO_LOGOUT, estadoAuth, logout, resumenHoy, volverAlBackendNormal } from './api/client.ts';
+import { marca } from '@marca';
 
 export type Tab = 'home' | 'chat' | 'acciones' | 'asistentes' | 'rendimiento' | 'prospeccion' | 'seguimientos' | 'cotizador' | 'whatsapp' | 'notion' | 'publicidad' | 'facturacion';
 
@@ -25,7 +25,7 @@ const A_RENDIMIENTO: Record<string, SeccionRendimiento> = { dashboard: 'hoy', an
 type Contador = 'tu_ok' | 'whatsapp';
 
 // Agrupado por lo que hace el operador, no por cómo está armado el sistema.
-const GRUPOS: Array<{ titulo: string; items: Array<{ id: Tab; label: string; contador?: Contador }> }> = [
+const GRUPOS: Array<{ titulo: string; items: Array<{ id: Tab; label: string; contador?: Contador }> }> = ([
     { titulo: 'Hoy', items: [
         { id: 'home', label: 'Inicio' },
         { id: 'acciones', label: 'Para aprobar', contador: 'tu_ok' },
@@ -46,7 +46,10 @@ const GRUPOS: Array<{ titulo: string; items: Array<{ id: Tab; label: string; con
         { id: 'rendimiento', label: 'Rendimiento' },
         { id: 'asistentes', label: 'Asistentes' },
     ] },
-];
+] as Array<{ titulo: string; items: Array<{ id: Tab; label: string; contador?: Contador }> }>)
+    // Las partes que esta empresa no usa no aparecen en el menú.
+    .map((g) => ({ ...g, items: g.items.filter((i) => marca.modulos[i.id as keyof typeof marca.modulos] !== false) }))
+    .filter((g) => g.items.length > 0);
 
 const TABS_VALIDAS = new Set<string>(GRUPOS.flatMap((g) => g.items.map((i) => i.id)));
 type Tema = 'sistema' | 'claro' | 'oscuro';
@@ -65,13 +68,13 @@ function aplicarTema(t: Tema) {
     else raiz.dataset.theme = t === 'claro' ? 'light' : 'dark';
 }
 
-// Logo de Bartez Tecnología: letras oscuras en el tema claro, blancas en el oscuro.
+// Logo de la empresa: letras oscuras en el tema claro, blancas en el oscuro.
 function Marca() {
     return (
         <span className="marca">
-            <img className="marca-logo marca-logo-claro" src={logoOscuro} alt="Bartez Tecnología" />
-            <img className="marca-logo marca-logo-oscuro" src={logoBlanco} alt="" aria-hidden="true" />
-            <span className="marca-ai">AI</span>
+            <img className="marca-logo marca-logo-claro" src={marca.logoClaro} alt={marca.nombre} />
+            <img className="marca-logo marca-logo-oscuro" src={marca.logoOscuro} alt="" aria-hidden="true" />
+            {marca.etiquetaAI && <span className="marca-ai">AI</span>}
         </span>
     );
 }
@@ -146,7 +149,7 @@ export function App() {
         return (
             <div className="login-wrap">
                 <div className="login">
-                    <h1>Bartez AI</h1>
+                    <h1>{marca.ia}</h1>
                     {BACKEND_ES_DEMO ? (
                         <>
                             <p className="error">
@@ -217,7 +220,7 @@ export function App() {
                 {tab === 'whatsapp' && <WhatsApp />}
                 {tab === 'notion' && <NotionPanel />}
                 {tab === 'publicidad' && <Publicidad />}
-                {tab === 'facturacion' && <Facturacion />}
+                {tab === 'facturacion' && (marca.facturacion === 'arca' ? <FacturacionArca /> : <Facturacion />)}
             </main>
 
             {/* Celular: lo que se usa todos los días, al alcance del pulgar. */}

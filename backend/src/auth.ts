@@ -7,8 +7,9 @@ import type { FastifyInstance } from 'fastify';
 
 const DURACION_MS = 30 * 24 * 60 * 60 * 1000; // 30 días
 // /whatsapp/aviso lo llama la web (va firmado); /d/<token> es el link de un
-// archivo mandado por WhatsApp (lo abre el cliente).
-const RUTAS_PUBLICAS = new Set(['/health', '/auth/login', '/auth/estado', '/ads/oauth/callback', '/whatsapp/aviso']);
+// archivo mandado por WhatsApp (lo abre el cliente). /publico/consulta es el
+// formulario de la web (existe solo si está configurado WEB_ORIGENES).
+const RUTAS_PUBLICAS = new Set(['/health', '/auth/login', '/auth/estado', '/ads/oauth/callback', '/whatsapp/aviso', '/publico/consulta']);
 const esPublica = (ruta: string) => RUTAS_PUBLICAS.has(ruta) || /^\/d\/[A-Za-z0-9_-]+$/.test(ruta);
 
 const enProduccion = () => Boolean(process.env.RAILWAY_ENVIRONMENT) || process.env.NODE_ENV === 'production';

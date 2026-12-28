@@ -1,14 +1,18 @@
-// Fetch + caché del contenido de www.bartez.com.ar.
+// Fetch + caché del contenido de la web de la empresa (www.bartez.com.ar o la del perfil).
 // Lo usamos como referencia en el system prompt del Correo para que el asistente
 // sepa qué vende Bartez y arme presentaciones breves basadas en info real,
 // sin tener que fetchear la web en cada llamada.
 
 import { supabase } from './supabase.js';
+import { E } from '../config/perfil.js';
 
-const URL_BARTEZ = process.env.BARTEZ_WEB_URL || 'https://www.bartez.com.ar';
+const URL_BARTEZ = process.env.BARTEZ_WEB_URL || E.urlWeb;
 const CACHE_KEY = 'bartez_web_texto';
 const CACHE_TIMESTAMP_KEY = 'bartez_web_actualizada';
 const MAX_EDAD_DIAS = 7;
+
+// Cómo se nombra la web en los prompts: "www.bartez.com.ar".
+export const sitioWeb = () => E.urlWeb.replace(/^https?:\/\//, '').replace(/\/$/, '');
 
 let cacheEnMemoria: string | null = null;
 

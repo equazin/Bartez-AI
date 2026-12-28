@@ -17,8 +17,11 @@ import { documentosDeCliente, notasDeCliente, textoDeNota, ultimoInforme } from 
 import { resumenHoy } from './hoy.js';
 import { mensajesWhatsappDeCliente } from './whatsapp.js';
 import type { ModeloClaude } from './types.js';
+import { E } from '../config/perfil.js';
+import { ejecutarArca, HERRAMIENTAS_ARCA, REGLAS_ARCA } from '../arca/herramientas.js';
+import { calcularEnvases, HERRAMIENTA_ENVASES, listaPropia } from './lista_propia.js';
 
-const PROMPT_DEFAULT = `Sos el asistente general de Bartez Tecnología (distribuidor mayorista de IT,
+const PROMPT_DEFAULT = E.prompts.operador ?? `Sos el asistente general de ${E.nombre} (distribuidor mayorista de IT,
 Rosario, Santa Fe). Hablás con el dueño desde su panel. Respondés preguntas
 sobre el negocio y resolvés pedidos usando las herramientas: no sabés nada del
 negocio que no salga de ellas.
@@ -26,7 +29,7 @@ negocio que no salga de ellas.
 Reglas:
 - Usá las herramientas antes de responder sobre pendientes, clientes, precios,
   stock o cotizaciones. Nunca inventes números, precios ni nombres.
-- Precios: usá precio_venta (ya tiene el margen de Bartez). El costo del
+- Precios: usá precio_venta (ya tiene el margen de ${E.corto}). El costo del
   proveedor mostralo solo si te lo piden.
 - Si te piden cotizar varios artículos, usá la herramienta cotizar: arma la
   cotización completa y la deja guardada en el Cotizador.
@@ -42,7 +45,7 @@ Reglas:
   listas cuando haya varios ítems. Montos en US$ con dos decimales.`;
 
 // Van siempre, aunque el prompt del General se haya editado desde el panel.
-const REGLAS_FACTURACION = `Facturación (Asimov):
+const REGLAS_FACTURACION = E.facturacion === 'arca' ? REGLAS_ARCA : `Facturación (Asimov):
 - Si te piden facturar ("facturale a X…", "haceme una factura…"), usá preparar_factura con
   los productos, cantidades y precios que te dieron, o con el número de cotización. No
   inventes precios, cantidades ni CUIT: si falta algo, preguntalo.
@@ -61,7 +64,7 @@ const REGLAS_FACTURACION = `Facturación (Asimov):
 - Al enviarla queda como BORRADOR en Asimov: el CAE se pide desde Asimov con
   "Autorizar ARCA". Decilo así; nunca digas que la factura quedó emitida o autorizada.`;
 
-const TOOLS: Anthropic.Tool[] = [
+const HERRAMIENTAS_ASIMOV: Anthropic.Tool[] = [
     {
         name: 'preparar_factura',
         description: 'Arma una factura para Asimov (no la manda): busca el cliente en Asimov, decide A o B según su condición de IVA, discrimina IVA y pasa a pesos si los precios son en dólares. Devuelve la vista para mostrarle al usuario y un factura_id. Se puede facturar cualquier cosa que diga el usuario, no hace falta una cotización.',
@@ -110,14 +113,19 @@ const TOOLS: Anthropic.Tool[] = [
     },
     {
         name: 'cobranzas',
-        description: 'Facturas autorizadas de Asimov con saldo pendiente (de todos, no solo de Bartez AI): cliente, número, fecha, saldo, días y si está vencida. También totales por cobrar y vencido.',
+        description: `Facturas autorizadas de Asimov con saldo pendiente (de todos, no solo de ${E.ia}): cliente, número, fecha, saldo, días y si está vencida. También totales por cobrar y vencido.`,
         input_schema: { type: 'object', properties: {} },
     },
     {
         name: 'facturas_recientes',
-        description: 'Las últimas facturas que Bartez AI mandó a Asimov y su estado: enviada (borrador, falta autorizar), autorizada (con número y CAE), rechazada por ARCA (con el motivo) o descartada.',
+        description: `Las últimas facturas que ${E.ia} mandó a Asimov y su estado: enviada (borrador, falta autorizar), autorizada (con número y CAE), rechazada por ARCA (con el motivo) o descartada.`,
         input_schema: { type: 'object', properties: {} },
     },
+];
+
+const TOOLS: Anthropic.Tool[] = [
+    ...(E.facturacion === 'arca' ? HERRAMIENTAS_ARCA : HERRAMIENTAS_ASIMOV),
+    ...(E.productos.length ? [HERRAMIENTA_ENVASES] : []),
     {
         name: 'resumen_del_dia',
         description: 'Estado del negocio hoy: lo que espera aprobación, WhatsApp y correos sin responder, cotizaciones recientes, leads calientes, tareas, proveedores y prioridades del día.',
@@ -125,7 +133,7 @@ const TOOLS: Anthropic.Tool[] = [
     },
     {
         name: 'buscar_articulos',
-        description: 'Busca en las listas de los proveedores (Elit, Air, Invid). Devuelve descripción, proveedor, stock, costo y precio de venta con margen, sin IVA y con IVA, en US$.',
+        description: listaPropia ? 'Busca en la lista de precios propia. Devuelve descripción, stock, precio de venta sin IVA y con IVA, en US$.' : 'Busca en las listas de los proveedores (Elit, Air, Invid). Devuelve descripción, proveedor, stock, costo y precio de venta con margen, sin IVA y con IVA, en US$.',
         input_schema: {
             type: 'object',
             properties: {
@@ -161,7 +169,7 @@ const TOOLS: Anthropic.Tool[] = [
     },
     {
         name: 'buscar_cliente',
-        description: 'Busca un cliente o lead por nombre, empresa o email y devuelve su ficha: estado, último contacto, correos y WhatsApp recientes, cotizaciones a su nombre y su memoria (último informe, notas de Andrés y resúmenes de los documentos que subió, como órdenes de compra o presupuestos de la competencia).',
+        description: `Busca un cliente o lead por nombre, empresa o email y devuelve su ficha: estado, último contacto, correos y WhatsApp recientes, cotizaciones a su nombre y su memoria (último informe, notas de ${E.operador} y resúmenes de los documentos que subió, como órdenes de compra o presupuestos de la competencia).`,
         input_schema: { type: 'object', properties: { nombre: { type: 'string' } }, required: ['nombre'] },
     },
 ];
@@ -183,6 +191,11 @@ async function tipoCambioActual(): Promise<number | null> {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function ejecutarTool(nombre: string, e: any, texto = ''): Promise<string> {
+    if (nombre === 'calcular_envases') return JSON.stringify(await calcularEnvases(e));
+    if (E.facturacion === 'arca') {
+        const r = await ejecutarArca(nombre, e, texto);
+        if (r !== null) return r;
+    }
     if (nombre === 'preparar_factura') {
         return JSON.stringify(await prepararFactura({ ...e, pedido: texto }));
     }
@@ -250,13 +263,13 @@ async function ejecutarTool(nombre: string, e: any, texto = ''): Promise<string>
             const precio = Number(a.precio ?? 0);
             const costoUsd = a.moneda === 'ARS' ? (tc ? precio / tc : null) : precio;
             const margen = mg.get(String(a.proveedor)) ?? 15;
-            const iva = a.iva_pct != null ? Number(a.iva_pct) : 21;
+            const iva = a.iva_pct != null ? Number(a.iva_pct) : listaPropia ? null : 21;
             const venta = costoUsd != null ? costoUsd * (1 + margen / 100) : null;
             const r2 = (n: number | null) => (n == null ? null : Math.round(n * 100) / 100);
             return {
                 descripcion: a.descripcion, marca: a.marca, proveedor: a.proveedor, stock: a.stock,
-                costo_usd: r2(costoUsd), margen_pct: margen, iva_pct: iva,
-                precio_venta_sin_iva_usd: r2(venta), precio_venta_con_iva_usd: r2(venta != null ? venta * (1 + iva / 100) : null),
+                ...(listaPropia ? { catalogo_id: a.id } : { costo_usd: r2(costoUsd), margen_pct: margen }), iva_pct: iva,
+                precio_venta_sin_iva_usd: r2(venta), precio_venta_con_iva_usd: r2(venta != null && iva != null ? venta * (1 + iva / 100) : null),
             };
         }));
     }
@@ -305,7 +318,7 @@ async function ejecutarTool(nombre: string, e: any, texto = ''): Promise<string>
                 cotizaciones: cots.data ?? [],
                 // Memoria del cliente: lo que Andrés anotó, los documentos que subió y el último informe.
                 ultimo_informe: informe ? { fecha: informe.creado_en.slice(0, 10), texto: informe.resumen_md.slice(0, 2500) } : null,
-                notas_de_andres: notas.map((n) => ({ fecha: n.creado_en.slice(0, 10), texto: textoDeNota(n, 600) })),
+                [E.facturacion === 'arca' ? 'notas_del_equipo' : 'notas_de_andres']: notas.map((n) => ({ fecha: n.creado_en.slice(0, 10), texto: textoDeNota(n, 600) })),
                 documentos: docs.filter((d) => d.estado === 'listo').map((d) => ({ fecha: d.creado_en.slice(0, 10), archivo: d.nombre, tipo: d.tipo_documento, resumen: (d.resumen ?? '').slice(0, 1200) })),
             },
         });

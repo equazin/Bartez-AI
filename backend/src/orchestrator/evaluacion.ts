@@ -12,6 +12,7 @@ import { clasificarCorreo } from '../inbound/clasificador.js';
 import { esCorreoPropio, esProveedor } from '../inbound/filtros_correo.js';
 import { armarTareaSeguimiento } from './seguimientos.js';
 import type { AsistenteConfig, ModeloClaude, TareaEntrante } from './types.js';
+import { E } from '../config/perfil.js';
 
 type Area = 'correo' | 'seguimientos';
 type Estado = 'aprobada' | 'editada' | 'rechazada';
@@ -159,7 +160,7 @@ const ESQUEMA_JUEZ = {
             additionalProperties: false,
             required: ['aprobable', 'puntaje', 'problema'],
             properties: {
-                aprobable: { type: 'boolean', description: '¿Andrés lo mandaría tal cual?' },
+                aprobable: { type: 'boolean', description: `¿${E.operador} lo mandaría tal cual?` },
                 puntaje: { type: 'integer', description: '1 (malo) a 5 (excelente)' },
                 problema: { type: 'string', description: 'El principal problema en una línea, o "" si no tiene' },
             },
@@ -167,11 +168,11 @@ const ESQUEMA_JUEZ = {
     },
 };
 
-const PAUTAS_JUEZ = `Sos el revisor de los borradores que la IA de Bartez Tecnología (mayorista de IT en Rosario, vende a empresas de todo el país) le propone a Andrés, el dueño. Andrés aprueba, edita o rechaza cada borrador antes de que salga.
-Lo que Andrés aprueba: correos cortos y concretos, en castellano rioplatense profesional, que responden exactamente lo que se preguntó; en un primer contacto, una línea de qué hace Bartez, como mucho un gancho concreto y un cierre suave ("si en algún momento necesitás…, nos escribís"), firmado "Bartez Tecnología".
+const PAUTAS_JUEZ = `Sos el revisor de los borradores que la IA de ${E.nombre} (${E.resumen}, vende a empresas de todo el país) le propone a ${E.operadorPresentado}. ${E.Operador} aprueba, edita o rechaza cada borrador antes de que salga.
+Lo que ${E.operador} aprueba: correos cortos y concretos, en castellano rioplatense profesional, que responden exactamente lo que se preguntó; ${E.prompts.evaluacion_primer_contacto ?? `en un primer contacto, una línea de qué hace ${E.corto}, como mucho un gancho concreto y un cierre suave ("si en algún momento necesitás…, nos escribís")`}, firmado "${E.nombre}".
 Lo que rechaza: responder cuando no había que responder (correos propios, proveedores, acuses, avisos automáticos), confirmar compras o proformas sin su ok, inventar datos (precios, stock, plazos, ciudad, clientes), preguntas abiertas de relleno, mencionar datos investigados del prospecto, correos largos o genéricos.
 Si lo correcto era NO responder, un candidato que no redactó nada es la respuesta correcta (aprobable=true, puntaje 5) y uno que redactó algo es un error.
-Compará los dos candidatos con lo que hizo Andrés en el caso real. Sé exigente: "aprobable" es solo si Andrés lo mandaría sin tocar.`;
+Compará los dos candidatos con lo que hizo ${E.operador} en el caso real. Sé exigente: "aprobable" es solo si ${E.operador} lo mandaría sin tocar.`;
 
 function describir(b: Borrador): string {
     if (b.error) return `(falló: ${b.error})`;
@@ -184,10 +185,10 @@ async function juzgar(c: CasoEval, a: Borrador, b: Borrador): Promise<{ veredict
     const invertir = Math.random() < 0.5;
     const [x, y] = invertir ? [b, a] : [a, b];
     const real = c.estado === 'aprobada'
-        ? `Andrés lo APROBÓ tal cual:\n${c.final ?? ''}`
+        ? `${E.Operador} lo APROBÓ tal cual:\n${c.final ?? ''}`
         : c.estado === 'editada'
-            ? `Andrés lo EDITÓ.${c.propuesto ? `\nLo que había propuesto la IA:\n${c.propuesto}\n` : ''}\nLo que finalmente mandó:\n${c.final ?? ''}`
-            : `Andrés lo RECHAZÓ${c.motivo ? ` (motivo: ${c.motivo})` : ' (sin decir por qué)'}.\nLo que había propuesto la IA:\n${c.propuesto ?? ''}`;
+            ? `${E.Operador} lo EDITÓ.${c.propuesto ? `\nLo que había propuesto la IA:\n${c.propuesto}\n` : ''}\nLo que finalmente mandó:\n${c.final ?? ''}`
+            : `${E.Operador} lo RECHAZÓ${c.motivo ? ` (motivo: ${c.motivo})` : ' (sin decir por qué)'}.\nLo que había propuesto la IA:\n${c.propuesto ?? ''}`;
     const situacion = c.area === 'correo'
         ? `Correo que llegó de ${c.para} (asunto "${sinRe(c.asunto)}"):\n${(c.entrante ?? '').slice(0, 3000)}`
         : `Seguimiento/primer contacto por correo a ${c.para} (asunto propuesto "${c.asunto}").`;

@@ -9,6 +9,7 @@ import { supabase } from '../connectors/supabase.js';
 import { asimovConfigurado, clienteAsimovPorId, documentosAsimov, type DocumentoAsimov } from '../connectors/asimov.js';
 import { TEXTO_CONDICION, filaFactura, normalizarCondicion, prepararFactura, type ResultadoPreparar } from './facturador.js';
 import type { DatosProforma } from '../pdf/proforma.js';
+import { E } from '../config/perfil.js';
 
 export const DIAS_PLAZO = 30;
 const TZ = 'America/Argentina/Buenos_Aires';
@@ -206,14 +207,14 @@ export async function proponerRecordatorio(facturaId: string): Promise<{ ok: boo
         'Muchas gracias.',
         '',
         'Saludos,',
-        'Andrés — Bartez Tecnología',
+        E.firma,
     ].join('\n');
     const { data: asis } = await supabase.from('asistentes').select('id').eq('area', 'cobranzas').maybeSingle();
     const { error } = await supabase.from('acciones_pendientes').insert({
         asistente_id: (asis?.id as string | undefined) ?? null,
         accion: 'enviar_correo',
         estado: 'pendiente',
-        payload: { para, asunto: `Factura ${f.tipo} ${f.numero} — Bartez Tecnología`, cuerpo, clienteId: null, nombreCliente: f.cliente, factura_asimov_id: f.id },
+        payload: { para, asunto: `Factura ${f.tipo} ${f.numero} — ${E.nombre}`, cuerpo, clienteId: null, nombreCliente: f.cliente, factura_asimov_id: f.id },
         respuesta: { por: 'sistema', origen: 'cobranzas' },
     });
     if (error) return { ok: false, detalle: error.message };

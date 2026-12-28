@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { actualizarCliente, contactarProspecto, correrSeguimientos, importarCorreosHistoricos, listarProspectos, organizarNotion, registrarCatalogoNotion, Prospecto, urlSegura } from '../../api/client.ts';
+import { marca } from '@marca';
 
 type Estado = 'todos' | 'lead' | 'cliente' | 'inactivo' | 'descartado';
 
@@ -127,7 +128,7 @@ export function ListaProspectos() {
                     onClick={async () => {
                         const url = window.prompt(
                             'Pegá la URL o el ID del database "Catálogo" en Notion.\n\n' +
-                            'Requisitos: debe tener columna "Nombre" (title) y la integración Bartez AI debe estar conectada a él.',
+                            `Requisitos: debe tener columna "Nombre" (title) y la integración ${marca.ia} debe estar conectada a él.`,
                         );
                         if (!url) return;
                         // Extraer ID hex de 32 chars de la URL o aceptar el ID directo.

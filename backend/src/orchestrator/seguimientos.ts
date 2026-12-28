@@ -13,6 +13,7 @@ import { historicoConCliente } from '../inbound/importar_historico.js';
 import { presupuestosSinRespuesta } from './cotizador.js';
 import { mensajesWhatsappDeCliente } from './whatsapp.js';
 import type { TareaEntrante } from './types.js';
+import { E } from '../config/perfil.js';
 
 const DIAS_SILENCIO = 7;
 const MAX_INTENTOS = 4;
@@ -106,7 +107,7 @@ export async function armarTareaSeguimiento(
     const bloqueHistoria = historia.length > 0
         ? '\n\nHistorial de correos previos (cronológico):\n' +
           historia.slice().reverse().map((h) => {
-              const quien = h.direccion === 'saliente' ? 'BARTEZ →' : 'CLIENTE →';
+              const quien = h.direccion === 'saliente' ? `${E.CORTO} →` : 'CLIENTE →';
               const fecha = new Date(h.fecha).toISOString().slice(0, 10);
               const cuerpo = (h.cuerpo ?? '').replace(/\s+/g, ' ').slice(0, 400);
               return `[${fecha}] ${quien} ${h.asunto ?? '(sin asunto)'}\n${cuerpo}`;
@@ -117,7 +118,7 @@ export async function armarTareaSeguimiento(
     const bloqueWhatsapp = wa.length > 0
         ? '\n\nConversación de WhatsApp reciente (cronológica):\n' +
           wa.slice().reverse().map((m) => {
-              const quien = m.origen === 'cliente' ? 'CLIENTE →' : m.origen === 'bot' ? 'BOT WEB →' : 'BARTEZ →';
+              const quien = m.origen === 'cliente' ? 'CLIENTE →' : m.origen === 'bot' ? 'BOT WEB →' : `${E.CORTO} →`;
               return `[${new Date(m.creado_en).toISOString().slice(0, 10)}] ${quien} ${(m.cuerpo ?? '').replace(/\s+/g, ' ').slice(0, 300)}`;
           }).join('\n')
         : '';
@@ -144,8 +145,8 @@ export async function armarTareaSeguimiento(
         !primerContacto && c.metadata?.senial ? `Señal detectada en prospección: ${c.metadata.senial}` : null,
         !primerContacto && c.metadata?.razon_prospeccion ? `Encaje ICP: ${c.metadata.razon_prospeccion}` : null,
         !primerContacto && typeof c.metadata?.puntaje_icp === 'number' ? `Puntaje ICP: ${c.metadata.puntaje_icp}/10` : null,
-        intentos > 0 ? `Intentos previos desde Bartez: ${intentos}` : 'Sin contactos previos oficiales desde Bartez (pero puede haber correos históricos importados).',
-        !opts.hasta && c.ultimo_contacto_en ? `Días desde último contacto Bartez: ${diasSilencio}` : null,
+        intentos > 0 ? `Intentos previos desde ${E.corto}: ${intentos}` : `Sin contactos previos oficiales desde ${E.corto} (pero puede haber correos históricos importados).`,
+        !opts.hasta && c.ultimo_contacto_en ? `Días desde último contacto ${E.corto}: ${diasSilencio}` : null,
         bloqueHistoria,
         bloqueWhatsapp,
         bloqueInforme,
@@ -153,8 +154,8 @@ export async function armarTareaSeguimiento(
         '',
         'Redactá un correo de seguimiento siguiendo las reglas de tu prompt.',
         historia.length > 0
-            ? 'IMPORTANTE: hay correos previos con este cliente. NO hagas un primer contacto en frío ni una presentación desde cero — retomá la conversación desde donde quedó. Si hay compromisos pendientes, cotizaciones sin respuesta, o preguntas sin cerrar, respondé a eso. Si el último toque fue de Bartez y no hubo respuesta, hacé un follow-up ameno.'
-            : 'Este cliente no tiene correos previos: es un primer contacto. Corto (4-6 líneas): saludo, en una línea qué hace Bartez (equipamiento IT, infraestructura y soporte para empresas, en Rosario y todo el país), a lo sumo un gancho concreto, y un cierre suave del estilo "si en algún momento necesitás equipamiento o una cotización, nos escribís". Sin preguntas abiertas, sin datos investigados del prospecto. Firmá "Bartez Tecnología".',
+            ? `IMPORTANTE: hay correos previos con este cliente. NO hagas un primer contacto en frío ni una presentación desde cero — retomá la conversación desde donde quedó. Si hay compromisos pendientes, cotizaciones sin respuesta, o preguntas sin cerrar, respondé a eso. Si el último toque fue de ${E.corto} y no hubo respuesta, hacé un follow-up ameno.`
+            : E.prompts.primer_contacto ?? `Este cliente no tiene correos previos: es un primer contacto. Corto (4-6 líneas): saludo, en una línea qué hace ${E.corto} (equipamiento IT, infraestructura y soporte para empresas, en Rosario y todo el país), a lo sumo un gancho concreto, y un cierre suave del estilo "si en algún momento necesitás equipamiento o una cotización, nos escribís". Sin preguntas abiertas, sin datos investigados del prospecto. Firmá "${E.nombre}".`,
     ].filter(Boolean).join('\n');
 
     const tarea: TareaEntrante = {
@@ -164,7 +165,7 @@ export async function armarTareaSeguimiento(
         metadata: {
             emailDestino: c.email,
             nombreDestino: c.nombre,
-            asuntoOriginal: historia.length || intentos > 0 ? `Retomando contacto — Bartez Tecnología` : `Bartez Tecnología — equipamiento IT para ${c.nombre}`.slice(0, 120),
+            asuntoOriginal: historia.length || intentos > 0 ? `Retomando contacto — ${E.nombre}` : E.asuntoPrimerContacto(c.nombre).slice(0, 120),
             origen: 'seguimiento_individual',
             intento: intentos + 1,
         },
@@ -239,7 +240,7 @@ export async function correrBarridoSeguimientos(): Promise<ResultadoBarrido> {
             const bloqueHistoria = historia.length > 0
                 ? '\n\nHistorial de correos previos (cronológico):\n' +
                   historia.slice().reverse().map((h) => {
-                      const quien = h.direccion === 'saliente' ? 'BARTEZ →' : 'CLIENTE →';
+                      const quien = h.direccion === 'saliente' ? `${E.CORTO} →` : 'CLIENTE →';
                       const fecha = new Date(h.fecha).toISOString().slice(0, 10);
                       const cuerpo = (h.cuerpo ?? '').replace(/\s+/g, ' ').slice(0, 400);
                       return `[${fecha}] ${quien} ${h.asunto ?? '(sin asunto)'}\n${cuerpo}`;
@@ -266,7 +267,7 @@ export async function correrBarridoSeguimientos(): Promise<ResultadoBarrido> {
                 metadata: {
                     emailDestino: c.email,
                     nombreDestino: c.nombre,
-                    asuntoOriginal: `Retomando contacto — Bartez Tecnología`,
+                    asuntoOriginal: `Retomando contacto — ${E.nombre}`,
                     origen: 'seguimiento_automatico',
                     intento: c.intentos_contacto + 1,
                 },
@@ -318,7 +319,7 @@ export async function seguirPresupuestosEnviados(): Promise<{ revisados: number;
         const dias = Math.floor((Date.now() - new Date(q.enviada_en).getTime()) / 86_400_000);
         if (dias > 30) continue;
         const r = await generarSeguimientoIndividual(q.cliente_id, {
-            contexto_extra: `Seguimiento del presupuesto${q.numero_externo ? ` N° ${q.numero_externo}` : q.numero ? ` N° ${q.numero}` : ''} por USD ${q.total_usd.toLocaleString('es-AR')} (IVA incluido), enviado hace ${dias} días y todavía sin respuesta. Pedido original: "${q.pedido.slice(0, 300)}". Preguntá con buena onda si pudieron verlo, si tienen dudas o si quieren que ajustemos algo (cantidades, modelos, plazos de entrega). Nada de presión ni de descuentos que Andrés no autorizó.`,
+            contexto_extra: `Seguimiento del presupuesto${q.numero_externo ? ` N° ${q.numero_externo}` : q.numero ? ` N° ${q.numero}` : ''} por USD ${q.total_usd.toLocaleString('es-AR')} (IVA incluido), enviado hace ${dias} días y todavía sin respuesta. Pedido original: "${q.pedido.slice(0, 300)}". Preguntá con buena onda si pudieron verlo, si tienen dudas o si quieren que ajustemos algo (cantidades, modelos, plazos de entrega). Nada de presión ni de descuentos que ${E.operador} no autorizó.`,
         });
         if (r.ok) {
             generados++;

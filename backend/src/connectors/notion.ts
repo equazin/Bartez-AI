@@ -9,6 +9,7 @@
 
 import { Client, isFullPage } from '@notionhq/client';
 import { supabase } from './supabase.js';
+import { E } from '../config/perfil.js';
 
 const token = process.env.NOTION_TOKEN ?? '';
 const parentPageId = process.env.NOTION_PARENT_PAGE_ID ?? '';
@@ -79,7 +80,7 @@ async function guardarConfig(clave: string, valor: string): Promise<void> {
 async function crearDatabaseProspectos() {
     return notion!.databases.create({
         parent: { type: 'page_id', page_id: parentPageId },
-        title: [{ type: 'text', text: { content: 'Prospectos — Bartez AI' } }],
+        title: [{ type: 'text', text: { content: `Prospectos — ${E.ia}` } }],
         properties: {
             'Nombre': { title: {} },
             'Email': { email: {} },
@@ -108,7 +109,7 @@ async function crearDatabaseProspectos() {
 async function crearDatabaseTareas() {
     return notion!.databases.create({
         parent: { type: 'page_id', page_id: parentPageId },
-        title: [{ type: 'text', text: { content: 'Tareas — Bartez AI' } }],
+        title: [{ type: 'text', text: { content: `Tareas — ${E.ia}` } }],
         properties: {
             'Título': { title: {} },
             'Cliente': { rich_text: {} },
@@ -131,7 +132,7 @@ async function crearDatabaseTareas() {
 async function crearDatabaseNotas() {
     return notion!.databases.create({
         parent: { type: 'page_id', page_id: parentPageId },
-        title: [{ type: 'text', text: { content: 'Notas de casos — Bartez AI' } }],
+        title: [{ type: 'text', text: { content: `Notas de casos — ${E.ia}` } }],
         properties: {
             'Título': { title: {} },
             'Cliente': { rich_text: {} },

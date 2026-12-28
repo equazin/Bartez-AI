@@ -12,6 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { supabase } from '../connectors/supabase.js';
 import { buscarClientesAsimov, clienteAsimovPorId, crearClienteAsimov, empujarCambios, traerCambios, type ClienteAsimov } from '../connectors/asimov.js';
 import { tipoDeCambio } from './catalogo_proveedores.js';
+import { E } from '../config/perfil.js';
 
 // ---------------------------------------------------------------- reglas de Asimov
 
@@ -175,7 +176,7 @@ export async function prepararFactura(p: PedidoFactura): Promise<ResultadoPrepar
     }
     if (p.pedido_asimov) {
         const { data: ya } = await supabase.from('facturas_asimov').select('id, estado').eq('pedido_asimov_id', p.pedido_asimov.id).in('estado', ['enviada', 'autorizada']).limit(1);
-        if (ya?.length) return { ok: false, motivo: `El pedido ${p.pedido_asimov.numero} ya tiene una factura hecha por Bartez AI (${ya[0]!.estado})` };
+        if (ya?.length) return { ok: false, motivo: `El pedido ${p.pedido_asimov.numero} ya tiene una factura hecha por ${E.ia} (${ya[0]!.estado})` };
         moneda = 'ARS'; conIva = false;
         for (const it of p.renglones_netos_ars ?? []) items.push({ ...it, precio: round2(it.precio) });
         const raro = items.find((i) => !ALICUOTAS.includes(i.iva));
@@ -262,7 +263,7 @@ export function envelopeFactura(f: { id: string; cliente_asimov_id: string; razo
             tipo: f.tipo, point_of_sale: puntoVenta, status: 'borrador',
             subtotal: Number(f.neto), iva_amount: Number(f.iva), total: Number(f.total),
             cae: null, cae_expiry: null, afip_error: null,
-            notes: ['Preparada por Bartez AI', f.observaciones].filter(Boolean).join(' · '),
+            notes: [`Preparada por ${E.ia}`, f.observaciones].filter(Boolean).join(' · '),
             usd_rate: f.moneda === 'USD' ? Number(f.cotizacion_usd) : null, source_currency: f.moneda,
             show_kit_components: 1, consolidated_print: consolidada ? 1 : 0, consolidated_label: consolidada, created_at: ahora,
         },

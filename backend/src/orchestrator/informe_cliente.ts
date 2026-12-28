@@ -7,6 +7,7 @@ import { mensajesWhatsappDeCliente } from './whatsapp.js';
 import { supabase } from '../connectors/supabase.js';
 import { historicoConCliente } from '../inbound/importar_historico.js';
 import { crearNota, documentosDeCliente, notasDeCliente, ultimoInforme } from './memoria.js';
+import { E } from '../config/perfil.js';
 
 export interface InformeCliente {
     ok: boolean;
@@ -26,7 +27,7 @@ export interface InformeCliente {
     sin_novedades?: boolean;
 }
 
-const PROMPT_SYSTEM = `Sos el asistente de Seguimientos de Bartez Tecnología. Recibís un
+const PROMPT_SYSTEM = `Sos el asistente de Seguimientos de ${E.nombre}. Recibís un
 snapshot de un cliente/prospecto (correos, WhatsApp, presupuestos, notas del operador
 y resúmenes de documentos que subió) y devolvés un informe corto y accionable.
 
@@ -44,7 +45,7 @@ como órdenes de compra o presupuestos de la competencia). Fechas concretas.
 
 ## Estado actual
 - Días desde el último contacto de cualquiera de los dos lados
-- Compromisos pendientes de Bartez (si alguien dijo "te envío X" y no aparece después)
+- Compromisos pendientes de ${E.corto} (si alguien dijo "te envío X" y no aparece después)
 - Silencios del cliente (sin responder desde hace más de X días)
 - Presupuestos abiertos o enviados sin respuesta, con monto
 

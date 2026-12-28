@@ -13,15 +13,16 @@ import type { ModeloClaude } from '../orchestrator/types.js';
 const webSearch = (modelo: ModeloClaude) => (piensa(idModelo(modelo)) ? 'web_search_20260209' : 'web_search_20250305');
 import type { Asistente, AsistenteConfig, ResultadoAsistente, TareaEntrante } from '../orchestrator/types.js';
 import { contextoFecha } from './base.js';
+import { E } from '../config/perfil.js';
 
 // Fallback mínimo — el prompt real vive en Supabase (asistentes.prompt).
-const PROMPT_DEFAULT = `
-Sos el asistente de Prospección de Bartez Tecnología (equipamiento IT
+const PROMPT_DEFAULT = (E.prompts.prospeccion ?? `
+Sos el asistente de Prospección de ${E.nombre} (equipamiento IT
 para empresas en Argentina). Usá web_search para encontrar empresas
 que necesiten hardware IT. Devolvé cada prospecto en un bloque
 <prospecto>{...}</prospecto> con campos: nombre, sitio_web, email,
 razon, señal, puntaje_icp, propuesta_contacto.
-`.trim();
+`).trim();
 
 interface ProspectoJson {
     nombre: string;
@@ -48,13 +49,13 @@ export class AsistenteProspeccion implements Asistente {
 
         const consignaBase = tarea.texto?.trim() ||
             (modo === 'sweep'
-                ? 'Barrido nacional: buscá prospectos IT en todas las regiones del país.'
-                : 'Buscá entre 5 y 8 prospectos que encajen con el ICP. Priorizá empresas con señales recientes de crecimiento IT.');
+                ? E.prospeccion.barrido
+                : E.prospeccion.focal);
 
         const consigna = modo === 'sweep'
             ? `${consignaBase}
 
-MODO BARRIDO NACIONAL — instrucciones especiales:
+${E.prompts.prospeccion_barrido ?? `MODO BARRIDO NACIONAL — instrucciones especiales:
 1. Primero planificá mentalmente 5-7 regiones a barrer (ej. AMBA,
    Litoral, Córdoba/Centro, Cuyo, NOA, NEA, Patagonia) y 2-3 rubros
    dentro de cada una del ICP.
@@ -73,7 +74,7 @@ MODO BARRIDO NACIONAL — instrucciones especiales:
    empresas medianas con señales concretas.
 
 Recordá: sin fabricar emails. Mejor un prospecto real sin email que
-uno inventado. Sin sector público ni bancos.`
+uno inventado. Sin sector público ni bancos.`}`
             : consignaBase;
 
         const maxUses = modo === 'sweep' ? 40 : 20;

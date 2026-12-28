@@ -526,7 +526,7 @@ export async function actualizarProveedor(codigo: string, cambios: { activo?: bo
     }));
 }
 
-export interface ResultadoSync { proveedor: string; ok: boolean; items: number; detalle?: string; duracion_ms: number }
+export interface ResultadoSync { proveedor: string; ok: boolean; items: number; detalle?: string; duracion_ms: number; avisos?: string[] }
 
 export async function sincronizarProveedor(codigo: string): Promise<{ resultado: ResultadoSync }> {
     return jsonOError(await apiFetch(`${BASE}/proveedores/${codigo}/sincronizar`, { method: 'POST' }));
@@ -1664,3 +1664,28 @@ export interface PeriodoKpis {
 export async function kpisPeriodo(desde: string, hasta: string): Promise<PeriodoKpis> {
     return jsonOError(await apiFetch(`${BASE}/pulso/periodo?desde=${desde}&hasta=${hasta}`));
 }
+
+// ---------- Ayudas para otros módulos de la API ----------
+// El error del backend puede traer datos además del mensaje (candidatos, estado).
+export class ErrorApi extends Error {
+    constructor(mensaje: string, public readonly datos: Record<string, unknown> = {}) { super(mensaje); }
+}
+export async function pedirJson<T>(ruta: string, metodo: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET', cuerpo?: unknown): Promise<T> {
+    const res = await apiFetch(`${BASE}${ruta}`, { method: metodo, ...(cuerpo !== undefined ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) } : {}) });
+    const datos = await res.json().catch(() => ({})) as Record<string, unknown>;
+    if (!res.ok) throw new ErrorApi(typeof datos.error === 'string' ? datos.error : `Backend respondió ${res.status}`, datos);
+    return datos as T;
+}
+// Descarga un archivo; con abrir=true lo muestra en una pestaña nueva.
+export async function bajarArchivo(ruta: string, nombre: string, abrir = false): Promise<void> {
+    const ventana = abrir ? window.open('', '_blank') : null;
+    try {
+        const res = await apiFetch(`${BASE}${ruta}`);
+        if (!res.ok) throw new ErrorApi(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `Backend respondió ${res.status}`);
+        const url = URL.createObjectURL(await res.blob());
+        if (ventana) ventana.location.href = url;
+        else { const a = document.createElement('a'); a.href = url; a.download = nombre; document.body.append(a); a.click(); a.remove(); }
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (e) { ventana?.close(); throw e; }
+}
+export const bajarPlantillaPrecios = () => bajarArchivo('/catalogo/plantilla', 'lista-de-precios.csv');

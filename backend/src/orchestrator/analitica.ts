@@ -8,8 +8,9 @@ import { anthropic, calcularCosto, idModelo, maxTokens, opcionesModelo, textoDe 
 import { enviarCorreo, ferozoConfigurado } from '../connectors/ferozo.js';
 import { chunkText, idsNotion, notion, notionConfigurado } from '../connectors/notion.js';
 import { supabase } from '../connectors/supabase.js';
+import { E } from '../config/perfil.js';
 
-const DESTINATARIO_INFORME = process.env.FEROZO_EMAIL || 'ventas@bartez.com.ar';
+const DESTINATARIO_INFORME = process.env.FEROZO_EMAIL || E.correoPorDefecto;
 
 export interface Propuesta {
     tipo: 'ajuste_prompt' | 'cambio_modelo' | 'ajuste_autonomia' | 'proceso' | 'otro';
@@ -34,7 +35,7 @@ export interface ReporteAnalitica {
     email_enviado: boolean;
 }
 
-const PROMPT_SYSTEM = `Sos el asistente de Analítica de Bartez Tecnología. Recibís un
+const PROMPT_SYSTEM = `Sos el asistente de Analítica de ${E.nombre}. Recibís un
 snapshot de los últimos días del sistema (métricas de asistentes, prospectos,
 correos, acciones, ventas) y tu trabajo es devolver un informe ejecutivo
 para el operador.
@@ -240,7 +241,7 @@ export async function correrAnalitica(dias = 7): Promise<ReporteAnalitica> {
                 `\n\n---\nSemana ${desdeFecha} → ${hastaFecha} · Costo del informe: USD ${costo.toFixed(4)}\nAbrí el panel para ver el histórico completo.`;
             await enviarCorreo({
                 para: DESTINATARIO_INFORME,
-                asunto: `Bartez AI — Informe semanal ${desdeFecha} → ${hastaFecha}`,
+                asunto: `${E.ia} — Informe semanal ${desdeFecha} → ${hastaFecha}`,
                 cuerpo,
             });
             emailEnviado = true;

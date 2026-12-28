@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Buscar } from './prospeccion/Buscar.tsx';
 import { ListaProspectos } from './prospeccion/ListaProspectos.tsx';
+import { marca } from '@marca';
 
 type Sub = 'lista' | 'buscar';
 
@@ -12,7 +13,7 @@ export function Prospeccion() {
             <div className="acciones-header">
                 <div>
                     <h2>Prospección</h2>
-                    <p className="sub">Tu base de prospectos y la búsqueda de empresas nuevas que encajan con Bartez.</p>
+                    <p className="sub">Tu base de prospectos y la búsqueda de empresas nuevas que encajan con {marca.corto}.</p>
                 </div>
                 <div className="segmentos" role="tablist" aria-label="Sección">
                     <button role="tab" aria-selected={sub === 'lista'} className={sub === 'lista' ? 'on' : ''} onClick={() => setSub('lista')}>

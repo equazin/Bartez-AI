@@ -181,7 +181,7 @@ export async function procesarCorreoEntrante(c: CorreoEntrante): Promise<void> {
             conversacionId,
             texto,
             metadata: {
-                messageId: c.messageId,
+                ...(c.desdeWeb ? { desdeWeb: true } : { messageId: c.messageId }),
                 inReplyTo: c.inReplyTo,
                 asuntoOriginal: c.asunto.startsWith('Re:') ? c.asunto : `Re: ${c.asunto}`,
                 emailDestino: c.de,

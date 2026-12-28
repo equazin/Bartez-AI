@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Sugerencia, cargarMensajes, enviarTarea, sugerenciasBartez } from '../api/client.ts';
 import { EVENTO_PREGUNTAR, Pregunta } from '../lib/bartez.ts';
-import emblema from '../assets/bartez-emblema.webp';
+import { marca } from '@marca';
 
 interface Mensaje {
     rol: 'usuario' | 'sistema';
@@ -13,12 +13,7 @@ interface Mensaje {
 const CONV_KEY = 'bartez.panel.conversacionId';
 const EVENTO_CHAT = 'bartez:chat';
 
-const SUGERENCIAS = [
-    '¿Qué tengo pendiente hoy?',
-    'Cotizame 10 notebooks i5 16 GB y 10 monitores de 24"',
-    '¿Qué hablamos con…?',
-    'Buscá prospectos: estudios contables en Rosario',
-];
+const SUGERENCIAS = marca.ejemplosChat;
 
 // Sugerencias que ya se cerraron en esta sesión (no vuelven a aparecer).
 const CERRADAS_KEY = 'bartez.panel.sugerenciasCerradas';
@@ -213,8 +208,8 @@ export function Chat({ modo = 'pagina', alAbrirChat }: { modo?: 'pagina' | 'barr
                 onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); }
                 }}
-                placeholder={barra ? 'Pedile algo a Bartez AI…' : 'Escribí tu pedido. Enter envía, Shift+Enter hace un salto de línea.'}
-                aria-label="Mensaje para Bartez AI"
+                placeholder={barra ? `Pedile algo a ${marca.ia}…` : 'Escribí tu pedido. Enter envía, Shift+Enter hace un salto de línea.'}
+                aria-label={`Mensaje para ${marca.ia}`}
             />
             <button className="btn-primario" onClick={() => enviar()} disabled={cargando || !entrada.trim()}>
                 {cargando ? '…' : 'Enviar'}
@@ -231,14 +226,14 @@ export function Chat({ modo = 'pagina', alAbrirChat }: { modo?: 'pagina' | 'barr
                     {idea && (
                         <div className="bartez-globo" role="status" key={idea.texto}>
                             <button className="bartez-globo-texto" data-abre-bartez onClick={() => { setAbierto(true); setEntrada(idea.pedido); setTimeout(() => entradaRef.current?.focus(), 30); }}>
-                                <span className="bartez-globo-etq">Bartez AI sugiere{vivas.length > 1 ? ` · ${(idx % vivas.length) + 1} de ${vivas.length}` : ''}</span>
+                                <span className="bartez-globo-etq">{marca.ia} sugiere{vivas.length > 1 ? ` · ${(idx % vivas.length) + 1} de ${vivas.length}` : ''}</span>
                                 {idea.texto}
                             </button>
                             <button className="bartez-globo-cerrar" onClick={() => cerrarIdea(idea.texto)} aria-label="Descartar esta sugerencia">×</button>
                         </div>
                     )}
-                    <button className={`bartez-fab ${cargando ? 'pensando' : ''}`} data-abre-bartez onClick={() => setAbierto(true)} aria-label="Hablar con Bartez AI" title="Hablar con Bartez AI (Ctrl+K)">
-                        <img className="bartez-orbe" src={emblema} alt="" aria-hidden="true" />
+                    <button className={`bartez-fab ${cargando ? 'pensando' : ''}`} data-abre-bartez onClick={() => setAbierto(true)} aria-label={`Hablar con ${marca.ia}`} title={`Hablar con ${marca.ia} (Ctrl+K)`}>
+                        <img className="bartez-orbe" src={marca.emblema} alt="" aria-hidden="true" />
                         {cargando && <span className="chat-fab-punto" aria-label="respondiendo" />}
                         {!cargando && vivas.length > 0 && <span className="bartez-fab-cuenta" aria-label={`${vivas.length} sugerencias`}>{vivas.length}</span>}
                     </button>
@@ -246,9 +241,9 @@ export function Chat({ modo = 'pagina', alAbrirChat }: { modo?: 'pagina' | 'barr
             );
         }
         return (
-            <section ref={cajaRef} className="chat chat-flotante" role="dialog" aria-label="Chat con Bartez AI">
+            <section ref={cajaRef} className="chat chat-flotante" role="dialog" aria-label={`Chat con ${marca.ia}`}>
                 <div className="barra-cab">
-                    <strong className="barra-cab-titulo"><img className="bartez-orbe chico" src={emblema} alt="" aria-hidden="true" />Bartez AI</strong>
+                    <strong className="barra-cab-titulo"><img className="bartez-orbe chico" src={marca.emblema} alt="" aria-hidden="true" />{marca.ia}</strong>
                     <span className="barra-cab-acciones">
                         {historial.length > 0 && <button className="enlace" onClick={nuevaConversacion} disabled={cargando}>Nueva</button>}
                         {alAbrirChat && <button className="enlace" onClick={() => { setAbierto(false); alAbrirChat(); }} title="Abrir en pantalla completa">Ampliar</button>}
@@ -258,7 +253,7 @@ export function Chat({ modo = 'pagina', alAbrirChat }: { modo?: 'pagina' | 'barr
                 <div className="chat-flotante-cuerpo">
                     {historial.length === 0 && !cargando ? (
                         <div className="chat-bienvenida">
-                            <img className="bartez-orbe grande" src={emblema} alt="" aria-hidden="true" />
+                            <img className="bartez-orbe grande" src={marca.emblema} alt="" aria-hidden="true" />
                             <strong>¿En qué te ayudo?</strong>
                             {vivas.length > 0 && (
                                 <ul className="chat-ideas">

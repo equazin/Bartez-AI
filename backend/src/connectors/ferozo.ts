@@ -9,6 +9,7 @@ import { simpleParser, ParsedMail } from 'mailparser';
 import nodemailer, { Transporter } from 'nodemailer';
 import MailComposer from 'nodemailer/lib/mail-composer';
 import { randomUUID } from 'node:crypto';
+import { E } from '../config/perfil.js';
 
 const email = process.env.FEROZO_EMAIL ?? '';
 const password = process.env.FEROZO_PASSWORD ?? '';
@@ -59,7 +60,7 @@ export interface CorreoAEnviar {
 }
 
 // Remitente con nombre: "Bartez Tecnología <ventas@…>" (se puede cambiar con CORREO_REMITENTE).
-const remitente = () => process.env.CORREO_REMITENTE || (email ? `Bartez Tecnología <${email}>` : '');
+const remitente = () => process.env.CORREO_REMITENTE || (email ? `${E.nombre} <${email}>` : '');
 
 async function enviarPorResend(c: CorreoAEnviar): Promise<{ messageId: string }> {
     const headers: Record<string, string> = {};
@@ -166,6 +167,7 @@ export interface CorreoEntrante {
     cuerpo: string; // texto plano
     cuerpoHtml?: string;
     fecha: Date;
+    desdeWeb?: boolean; // vino del formulario de la web: la respuesta siempre se aprueba a mano
 }
 
 type Handler = (c: CorreoEntrante) => Promise<void>;

@@ -9,10 +9,12 @@ import Anthropic from '@anthropic-ai/sdk';
 import { anthropic, calcularCosto, idModelo, maxTokens, opcionesModelo } from '../connectors/anthropic.js';
 import { supabase } from '../connectors/supabase.js';
 import { tipoDeCambio } from './catalogo_proveedores.js';
+import { E } from '../config/perfil.js';
+import { calcularEnvases, HERRAMIENTA_ENVASES, listaPropia } from './lista_propia.js';
 
 const IVA_DEFAULT = 21;
 
-const PROMPT_DEFAULT = `Sos el asistente de Cotizaciones de Bartez Tecnología (equipamiento IT,
+const PROMPT_DEFAULT = E.prompts.cotizador ?? `Sos el asistente de Cotizaciones de ${E.nombre} (equipamiento IT,
 Rosario, Argentina). Recibís un pedido de un cliente y armás la selección de
 artículos a partir del catálogo de nuestros proveedores (Elit, Air, Invid).
 
@@ -53,7 +55,7 @@ Si algún renglón no tiene nada parecido en el catálogo, incluilo con
 const TOOLS: Anthropic.Tool[] = [
     {
         name: 'buscar_articulos',
-        description: 'Busca artículos en el catálogo unificado de proveedores (Elit, Air, Invid). Devuelve id, proveedor, sku, descripción, marca, categoría, precio de costo, moneda, IVA y stock. Búsqueda aproximada por texto.',
+        description: `Busca artículos en ${E.catalogo}. Devuelve id, proveedor, sku, descripción, marca, categoría, precio de costo, moneda, IVA y stock. Búsqueda aproximada por texto.`,
         input_schema: {
             type: 'object',
             properties: {
@@ -64,6 +66,7 @@ const TOOLS: Anthropic.Tool[] = [
             required: ['consulta'],
         },
     },
+    ...(E.productos.length ? [HERRAMIENTA_ENVASES] : []),
 ];
 
 interface FilaCatalogo {
@@ -145,6 +148,7 @@ async function preciar(ids: number[], tc: number): Promise<Map<number, ArticuloP
     for (const f of filas ?? []) {
         const precio = Number(f.precio ?? 0);
         if (!(precio > 0)) continue; // sin precio no se cotiza (nunca a USD 0)
+        if (listaPropia && f.iva_pct == null) continue; // en la lista propia el IVA no se supone
         const costoUsd = f.moneda === 'ARS' ? precio / tc : precio;
         const margen = margenes.get(f.proveedor as string) ?? 15;
         const iva = f.iva_pct != null ? Number(f.iva_pct) : IVA_DEFAULT;
@@ -176,7 +180,7 @@ export async function cotizar(pedido: string, opts: { cliente_id?: string } = {}
     });
 
     const { count } = await supabase.from('catalogo_proveedores').select('id', { count: 'exact', head: true });
-    if (!count) return vacio('El catálogo está vacío. Sincronizá algún proveedor o importá una lista CSV primero.');
+    if (!count) return vacio(listaPropia ? 'Todavía no hay lista de precios. Cargala en Lista de precios para poder cotizar.' : 'El catálogo está vacío. Sincronizá algún proveedor o importá una lista CSV primero.');
 
     let tc: { valor: number; fuente: string };
     try { tc = await tipoDeCambio(); } catch (err) { return vacio((err as Error).message); }
@@ -210,6 +214,10 @@ export async function cotizar(pedido: string, opts: { cliente_id?: string } = {}
         for (const u of usos) {
             busquedas++;
             try {
+                if (u.name === 'calcular_envases') {
+                    resultados.push({ type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(await calcularEnvases(u.input as Parameters<typeof calcularEnvases>[0])) });
+                    continue;
+                }
                 const inp = u.input as { consulta: string; solo_con_stock?: boolean; limite?: number };
                 const filas = await buscar(inp.consulta, inp.solo_con_stock ?? true, inp.limite ?? 15);
                 // Al modelo le pasamos el costo tal cual; el precio de venta lo calcula el código.
@@ -541,12 +549,12 @@ export async function proponerEnvioCotizacion(
         `Hola${saludo ? ` ${saludo.split(' ')[0]}` : ''}, ¿cómo estás?`,
         '',
         `Te adjunto el presupuesto por ${resumen}. El total es US$ ${total} con IVA incluido.`,
-        'Los precios están en dólares (billete BNA) y el presupuesto tiene una validez de 7 días, sujeto a stock.',
+        E.presupuesto.correo,
         '',
         'Cualquier consulta o si querés ajustar algo, me escribís.',
         '',
         'Saludos,',
-        'Andrés — Bartez Tecnología',
+        E.firma,
     ].join('\n');
 
     const { data, error } = await supabase.from('acciones_pendientes').insert({
@@ -555,7 +563,7 @@ export async function proponerEnvioCotizacion(
         estado: 'pendiente',
         payload: {
             para,
-            asunto: `Presupuesto Bartez Tecnología${q.titulo ? ` — ${q.titulo}` : ''}`,
+            asunto: `Presupuesto ${E.nombre}${q.titulo ? ` — ${q.titulo}` : ''}`,
             cuerpo,
             clienteId,
             nombreCliente: nombreCliente || null,

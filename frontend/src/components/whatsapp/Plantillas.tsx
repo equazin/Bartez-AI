@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { MensajeWa, PlantillaWa, enviarPlantillaWaAMano, guardarPlantillasWa, listarPlantillasWa } from '../../api/client.ts';
+import { marca } from '@marca';
 
 const cantidadParametros = (texto: string) => Math.max(0, ...[...texto.matchAll(/\{\{(\d+)\}\}/g)].map((m) => Number(m[1])));
 const conParametros = (texto: string, valores: string[]) =>
@@ -63,7 +64,7 @@ export function ConfigPlantillas({ alCerrar, alGuardar }: { alCerrar: () => void
                     <label><span>Nombre en Meta</span><input value={edicion.p.nombre} onChange={(e) => setEdicion({ ...edicion, p: { ...edicion.p, nombre: e.target.value } })} placeholder="retomar_consulta" /></label>
                     <label><span>Idioma</span><input value={edicion.p.idioma} onChange={(e) => setEdicion({ ...edicion, p: { ...edicion.p, idioma: e.target.value } })} placeholder="es_AR" /></label>
                     <label className="ancho"><span>Para qué sirve (opcional)</span><input value={edicion.p.descripcion ?? ''} onChange={(e) => setEdicion({ ...edicion, p: { ...edicion.p, descripcion: e.target.value } })} placeholder="Retomar una consulta que quedó sin cerrar" /></label>
-                    <label className="ancho"><span>Texto</span><textarea rows={3} value={edicion.p.texto} onChange={(e) => setEdicion({ ...edicion, p: { ...edicion.p, texto: e.target.value } })} placeholder="Hola {{1}}, te escribo de Bartez Tecnología por tu consulta sobre {{2}}. ¿Seguís interesado?" /></label>
+                    <label className="ancho"><span>Texto</span><textarea rows={3} value={edicion.p.texto} onChange={(e) => setEdicion({ ...edicion, p: { ...edicion.p, texto: e.target.value } })} placeholder={`Hola {{1}}, te escribo de ${marca.nombre} por tu consulta sobre {{2}}. ¿Seguís interesado?`} /></label>
                     <div className="wa-pl-acciones">
                         <button className="btn-primario" onClick={guardar}>Guardar plantilla</button>
                         <button className="boton-fantasma" onClick={() => setEdicion(null)}>Cancelar</button>

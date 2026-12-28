@@ -13,6 +13,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { anthropic, calcularCosto, idModelo, maxTokens, opcionesModelo } from '../connectors/anthropic.js';
 import { idsNotion, notion, notionConfigurado } from '../connectors/notion.js';
 import { supabase } from '../connectors/supabase.js';
+import { E } from '../config/perfil.js';
 
 const parentPageId = process.env.NOTION_PARENT_PAGE_ID ?? '';
 
@@ -22,7 +23,7 @@ const TOOLS: Anthropic.Tool[] = [
     {
         name: 'notion_leer_pagina',
         description:
-            'Lee los bloques (contenido) de una página de Notion. Si no pasás page_id, lee la página raíz de Bartez AI. Devuelve una representación resumida de los bloques (tipo + texto + ids).',
+            `Lee los bloques (contenido) de una página de Notion. Si no pasás page_id, lee la página raíz de ${E.ia}. Devuelve una representación resumida de los bloques (tipo + texto + ids).`,
         input_schema: {
             type: 'object',
             properties: {
@@ -73,7 +74,7 @@ const TOOLS: Anthropic.Tool[] = [
     {
         name: 'notion_listar_databases_bartez',
         description:
-            'Devuelve los IDs y nombres de los 3 databases de Bartez: Prospectos, Tareas, Notas de casos. Usalos para armar link_to_database o para consultar stats.',
+            `Devuelve los IDs y nombres de los 3 databases de ${E.corto}: Prospectos, Tareas, Notas de casos. Usalos para armar link_to_database o para consultar stats.`,
         input_schema: { type: 'object', properties: {} },
     },
     {
@@ -144,9 +145,9 @@ async function ejecutarTool(nombre: string, entrada: any): Promise<string> {
     if (nombre === 'notion_listar_databases_bartez') {
         const ids = idsNotion();
         return JSON.stringify({
-            prospectos: { id: ids.prospectos, nombre: 'Prospectos — Bartez AI' },
-            tareas: { id: ids.tareas, nombre: 'Tareas — Bartez AI' },
-            notas: { id: ids.notas, nombre: 'Notas de casos — Bartez AI' },
+            prospectos: { id: ids.prospectos, nombre: `Prospectos — ${E.ia}` },
+            tareas: { id: ids.tareas, nombre: `Tareas — ${E.ia}` },
+            notas: { id: ids.notas, nombre: `Notas de casos — ${E.ia}` },
         });
     }
 
@@ -221,8 +222,8 @@ export interface ResultadoNotionAgent {
     detalle?: string;
 }
 
-const SYSTEM_PROMPT_BASE = `Sos el asistente de Notion de Bartez Tecnología. Tenés acceso
-directo a la página raíz de Bartez en Notion (donde el operador te autorizó) y
+const SYSTEM_PROMPT_BASE = `Sos el asistente de Notion de ${E.nombre}. Tenés acceso
+directo a la página raíz de ${E.corto} en Notion (donde el operador te autorizó) y
 a los 3 databases: Prospectos, Tareas, Notas de casos.
 
 Tu objetivo: que esa página sea un centro de operaciones útil, ordenado y

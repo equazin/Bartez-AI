@@ -3,6 +3,7 @@
 
 import { FormEvent, useState } from 'react';
 import { ClienteParecido, DatosClienteForm, crearClienteManual, editarDatosCliente } from '../../api/client.ts';
+import { marca } from '@marca';
 
 type Estado = DatosClienteForm['estado'];
 const ESTADOS: Array<[Estado, string]> = [['lead', 'Lead'], ['cliente', 'Cliente'], ['inactivo', 'Inactivo'], ['descartado', 'Descartado'], ['proveedor', 'Proveedor']];
@@ -85,7 +86,7 @@ export function FormCliente({ inicial, alGuardar, alCancelar, alAbrir }: {
                             <button key={v} type="button" role="radio" aria-checked={d.estado === v} className={d.estado === v ? 'on' : ''} onClick={() => setD((x) => ({ ...x, estado: v }))}>{etq}</button>
                         ))}
                     </div>
-                    <small>{d.estado === 'cliente' ? 'Ya compró.' : d.estado === 'lead' ? 'Todavía no compró.' : d.estado === 'proveedor' ? 'Le vende a Bartez: la IA nunca le responde sola.' : ''}</small>
+                    <small>{d.estado === 'cliente' ? 'Ya compró.' : d.estado === 'lead' ? 'Todavía no compró.' : d.estado === 'proveedor' ? `Le vende a ${marca.corto}: la IA nunca le responde sola.` : ''}</small>
                 </div>
                 <label>
                     <span>Email</span>

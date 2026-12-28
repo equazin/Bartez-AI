@@ -1,3 +1,4 @@
+import { E } from '../config/perfil.js';
 // Conexión con Asimov (el sistema de gestión de Bartez) a través de su API en
 // la nube: la misma que usan las PCs para sincronizarse entre sí.
 //
@@ -41,7 +42,7 @@ async function entrar(): Promise<string> {
     const j = await r.json().catch(() => null) as { data?: { accessToken?: string }; message?: string | string[] } | null;
     const token = j?.data?.accessToken;
     if (!r.ok || !token) {
-        if (r.status === 401) throw new Error('Asimov rechazó el usuario o la contraseña de Bartez AI (revisá ASIMOV_EMAIL y ASIMOV_PASSWORD en Railway)');
+        if (r.status === 401) throw new Error(`Asimov rechazó el usuario o la contraseña de ${E.ia} (revisá ASIMOV_EMAIL y ASIMOV_PASSWORD en Railway)`);
         throw new Error(`No se pudo entrar a Asimov (${Array.isArray(j?.message) ? j?.message.join(', ') : j?.message ?? r.status})`);
     }
     sesion = { token, vence: venceDe(token) };
@@ -66,7 +67,7 @@ export async function asimov<T = unknown>(ruta: string, init: { method?: string;
         const j = await r.json().catch(() => null) as { message?: string | string[] } | null;
         if (!r.ok) {
             const m = Array.isArray(j?.message) ? j?.message.join(', ') : j?.message;
-            if (r.status === 403) throw new Error(`Asimov: el usuario de Bartez AI no tiene permiso para esto (${m ?? 'prohibido'})`);
+            if (r.status === 403) throw new Error(`Asimov: el usuario de ${E.ia} no tiene permiso para esto (${m ?? 'prohibido'})`);
             throw new Error(`Asimov: ${m ?? `HTTP ${r.status}`}`);
         }
         return j as T;
@@ -103,7 +104,7 @@ export async function crearClienteAsimov(c: { razon_social: string; cuit: string
         body: {
             businessName: c.razon_social, cuit: c.cuit, fiscalType: c.condicion_iva,
             email: c.email ?? undefined, address: c.domicilio ?? undefined, city: c.ciudad ?? undefined,
-            notes: 'Alta desde Bartez AI',
+            notes: `Alta desde ${E.ia}`,
         },
     });
     const cli = r.data ?? (r.id ? r as ClienteAsimov : null);

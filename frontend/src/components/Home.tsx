@@ -6,6 +6,7 @@ import { preguntarABartez } from '../lib/bartez.ts';
 import { abrirEnCotizador } from '../lib/cotizador.ts';
 import { useContar } from '../lib/animar.ts';
 import { ListaNegocio, MapaNegocio, Seleccion, metricaAsistente } from './inicio/MapaNegocio.tsx';
+import { marca } from '@marca';
 
 type IrA = 'acciones' | 'whatsapp' | 'cotizador' | 'seguimientos' | 'prospeccion' | 'notion' | 'publicidad' | 'bitacora' | 'dashboard' | 'chat';
 
@@ -23,7 +24,7 @@ const MESES_LARGOS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Ju
 const PANTALLA: Record<AreaMapa | 'notion', IrA> = {
     seguimientos: 'seguimientos', cotizador: 'cotizador', correo: 'acciones', whatsapp: 'whatsapp', prospeccion: 'prospeccion', notion: 'notion', publicidad: 'publicidad',
 };
-const QUE_ES: Record<NodoMapa['tipo'], string> = { cliente: 'Cliente', presupuesto: 'Presupuesto', conversacion: 'Conversación de WhatsApp', pagina: 'Página de bartez.com.ar' };
+const QUE_ES: Record<NodoMapa['tipo'], string> = { cliente: 'Cliente', presupuesto: 'Presupuesto', conversacion: 'Conversación de WhatsApp', pagina: `Página de ${marca.web}` };
 
 function Delta({ actual, anterior, contra }: { actual: number; anterior: number; contra: string }) {
     if (!anterior) return null;
@@ -218,7 +219,7 @@ function DetalleNodo({ n, area, irA, cerrar }: { n: NodoMapa; area: AsistenteMap
                     </ol>
                 </>
             )}
-            <div className="g-sugiere"><strong>Bartez AI sugiere</strong><p>{n.sugerencia}</p></div>
+            <div className="g-sugiere"><strong>{marca.ia} sugiere</strong><p>{n.sugerencia}</p></div>
             <Acciones acciones={n.acciones} irA={irA} />
         </section>
     );
@@ -572,7 +573,7 @@ export function Home({ irA }: { irA: (t: IrA) => void }) {
                                     </span>
                                 )}
                                 <form className="g-preguntar" onSubmit={(e) => { e.preventDefault(); enviarPregunta(); }}>
-                                    <input value={pregunta} onChange={(e) => setPregunta(e.target.value)} placeholder="Preguntale al mapa… ¿quién me debe respuesta?" aria-label="Preguntale a Bartez AI" />
+                                    <input value={pregunta} onChange={(e) => setPregunta(e.target.value)} placeholder="Preguntale al mapa… ¿quién me debe respuesta?" aria-label={`Preguntale a ${marca.ia}`} />
                                     <button className="g-b" type="submit" disabled={!pregunta.trim()}>↑ Enviar</button>
                                 </form>
                             </div>

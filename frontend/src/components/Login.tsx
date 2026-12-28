@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { BACKEND_ES_DEMO, BACKEND_URL, login } from '../api/client.ts';
+import { marca } from '@marca';
 
 export function Login({ onOk }: { onOk: () => void }) {
     const [password, setPassword] = useState('');
@@ -24,7 +25,7 @@ export function Login({ onOk }: { onOk: () => void }) {
     return (
         <div className="login-wrap">
             <form className="login" onSubmit={entrar}>
-                <h1>Bartez AI</h1>
+                <h1>{marca.ia}</h1>
                 <p className="sub">Ingresá la contraseña del panel.</p>
                 {BACKEND_ES_DEMO && <p className="sub">Conectando a <code>{new URL(BACKEND_URL).host}</code></p>}
                 <input

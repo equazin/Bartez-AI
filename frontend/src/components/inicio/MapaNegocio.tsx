@@ -19,7 +19,7 @@
 import { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { AreaMapa, AsistenteMapa, Mapa, NodoMapa } from '../../api/client.ts';
 import { movimientoReducido, suave } from '../../lib/animar.ts';
-import emblema from '../../assets/bartez-emblema.webp';
+import { marca } from '@marca';
 
 export type Seleccion = { tipo: 'nodo'; area: AreaMapa; id: string } | { tipo: 'asistente'; area: AreaMapa | 'notion' } | null;
 
@@ -347,8 +347,8 @@ export function MapaNegocio({ mapa, tareasNotion, seleccion, elegir, soloUrgente
                             })}
                         </g>
                         <circle cx={C.x} cy={C.y} r={25} className="mapa-anillo-centro" />
-                        <image href={emblema} x={C.x - 22} y={C.y - 22} width={44} height={44} className="mapa-emblema" />
-                        <text x={C.x + 36} y={C.y + 1} className="mapa-centro-nombre">Bartez</text>
+                        <image href={marca.emblema} x={C.x - 22} y={C.y - 22} width={44} height={44} className="mapa-emblema" />
+                        <text x={C.x + 36} y={C.y + 1} className="mapa-centro-nombre">{marca.corto}</text>
                         <Etiqueta x={C.x + 36} y={C.y + 8} texto={cierre != null ? `${cierre}% cierre` : 'sin cierres aún'} />
                     </g>
                 </g>

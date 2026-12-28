@@ -1,0 +1,20 @@
+/* Colores de Bio Productos (el verde de su logo). Pisan los de styles.css. */
+:root:root {
+    --bg: #f2f5f2; --hundido: #f5f8f5; --texto: #17251c; --sutil: #586a5e; --borde: #dbe4dd; --borde-soft: #e8efe9;
+    --acento: #00813a; --acento-soft: #e3f3e7; --marca: #00813a; --marca-claro: #3fbf6b; --marca-soft: #e3f3e7; --marca-texto: #0b5e2c;
+    --g-gan: #00813a; --ok: #0e7a55;
+    --lateral: #f2f5f2; --lateral-texto: #586a5e; --lateral-fuerte: #17251c; --lateral-grupo: #8a9a8f;
+}
+@media (prefers-color-scheme: dark) {
+    :root:root:not([data-theme='light']) {
+        --bg: #0b120e; --panel: #131c17; --hundido: #0f1713; --texto: #e8f0ea; --sutil: #8fa096; --borde: #25332b; --borde-soft: #1b2620;
+        --acento: #4fc77b; --sobre-acento: #06210f; --acento-soft: rgba(79, 199, 123, 0.14); --marca: #4fc77b; --marca-claro: #7fdf9f; --marca-soft: rgba(127, 223, 159, 0.12); --sobre-marca: #06210f; --marca-texto: #8fe0ab; --g-gan: #3aa864;
+        --ok: #2bc48a; --lateral: #0b120e; --lateral-texto: #a5b5ab; --lateral-fuerte: #fff; --lateral-activo: #18231d; --lateral-grupo: #62736a;
+    }
+}
+:root:root[data-theme='dark'] {
+    --bg: #0b120e; --panel: #131c17; --hundido: #0f1713; --texto: #e8f0ea; --sutil: #8fa096; --borde: #25332b; --borde-soft: #1b2620;
+    --acento: #4fc77b; --sobre-acento: #06210f; --acento-soft: rgba(79, 199, 123, 0.14); --marca: #4fc77b; --marca-claro: #7fdf9f; --marca-soft: rgba(127, 223, 159, 0.12); --sobre-marca: #06210f; --marca-texto: #8fe0ab; --g-gan: #3aa864;
+    --ok: #2bc48a; --lateral: #0b120e; --lateral-texto: #a5b5ab; --lateral-fuerte: #fff; --lateral-activo: #18231d; --lateral-grupo: #62736a;
+}
+.marca-logo { width: 128px; }

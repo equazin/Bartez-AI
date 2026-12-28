@@ -4,6 +4,7 @@ import { EnviosFallidos } from './EnviosFallidos.tsx';
 import { AvisosDeshacer, escribiendo, useColaDeshacer } from './Deshacer.tsx';
 import { CANAL, hace, resumenAccion } from '../lib/acciones.ts';
 import { AnuncioGoogle } from './publicidad/AnuncioGoogle.tsx';
+import { marca } from '@marca';
 
 // Anuncio nuevo de Google Ads: cómo se vería y de dónde salió cada línea.
 function VistaAnuncio({ payload }: { payload: Record<string, unknown> }) {
@@ -156,7 +157,7 @@ function AdjuntoPresupuesto({ id, total }: { id: string; total?: number }) {
     );
 }
 
-const QUIEN_WA: Record<string, string> = { cliente: 'Cliente', bot: 'Bot web', humano: 'Bartez' };
+const QUIEN_WA: Record<string, string> = { cliente: 'Cliente', bot: 'Bot web', humano: marca.corto };
 
 function VistaWhatsapp({ payload }: { payload: Record<string, unknown> }) {
     const cuerpo = String(payload.cuerpo ?? '');

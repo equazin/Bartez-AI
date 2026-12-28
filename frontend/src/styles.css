@@ -3605,3 +3605,43 @@ button.fac-fila:hover, button.fac-fila:focus-visible { background: var(--hover);
 .g-periodo select option { color: #111; }
 .g-periodo-fechas { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; flex-wrap: wrap; }
 .g-periodo input { padding: 3px 6px; max-width: 140px; }
+
+/* ---------- Facturación con ARCA ---------- */
+.arca-prueba { border-color: var(--alerta); background: var(--alerta-soft); }
+.arca-error { color: var(--peligro); font-size: 13px; }
+.arca-cae { font-family: var(--f-mono); font-size: 12px; color: var(--sutil); }
+.fac-accion.arca-dos { gap: 6px; flex-wrap: wrap; }
+.pub-modal.fac-nueva.arca-angosta { width: min(520px, 100%); }
+.arca-confirmo { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--borde); border-radius: 10px; cursor: pointer; }
+.arca-confirmo input { margin-top: 3px; }
+.arca-items .fac-item { grid-template-columns: minmax(0, 3fr) 80px minmax(0, 1.2fr) 100px 36px; }
+.arca-fiscal summary { cursor: pointer; font-size: 13px; color: var(--sutil); }
+.arca-fiscal[open] summary { margin-bottom: 10px; }
+.arca-cobros { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.arca-cobros li { display: flex; justify-content: space-between; gap: 12px; }
+.arca-config { display: grid; gap: 16px; max-width: 860px; }
+.arca-caja { border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); padding: 18px 20px; }
+.arca-caja h3 { margin: 0 0 4px; font-size: 16px; }
+.arca-caja > .sub { margin: 0 0 14px; color: var(--sutil); font-size: 14px; }
+.arca-pasos { margin: 0 0 4px; padding: 0; list-style: none; counter-reset: paso; display: grid; }
+.arca-pasos li { counter-increment: paso; display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--borde-soft); font-size: 14px; }
+.arca-pasos li:first-child { border-top: 0; }
+.arca-pasos li::before { content: counter(paso); flex: 0 0 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; background: var(--hover); font-size: 12px; font-weight: 600; }
+.arca-pasos li.hecho::before { content: '✓'; background: var(--ok-soft); color: var(--ok); }
+.arca-pasos li > span:first-of-type { flex: 1; min-width: 0; }
+.arca-pasos-btn { display: flex; gap: 6px; flex-wrap: wrap; }
+.arca-archivo { cursor: pointer; white-space: nowrap; }
+.arca-archivo input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.arca-archivo.apagado { opacity: 0.5; cursor: default; }
+.arca-homo summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.arca-homo[open] summary { margin-bottom: 8px; }
+.lista-precios { display: grid; gap: 14px; max-width: 820px; }
+.lista-precios ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.lista-precios-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.lista-precios ul.avisos { margin: 0; padding-left: 18px; font-size: 13px; color: var(--sutil); }
+@media (max-width: 720px) {
+    .arca-items .fac-item { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .arca-items .fac-item > input:first-child { grid-column: 1 / -1; }
+    .arca-pasos li { flex-wrap: wrap; }
+    .arca-pasos li > span:first-of-type { flex: 1 1 calc(100% - 40px); }
+}

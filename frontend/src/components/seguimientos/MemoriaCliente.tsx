@@ -22,6 +22,7 @@ import {
     urlDocumentoCliente,
 } from '../../api/client.ts';
 import { abrirEnCotizador } from '../../lib/cotizador.ts';
+import { marca } from '@marca';
 
 export type PestanaMemoria = 'informe' | 'notas' | 'documentos';
 
@@ -69,7 +70,7 @@ export function MemoriaCliente(p: Props) {
         <section className="memoria" aria-label="Memoria del cliente">
             <div className="memoria-cab">
                 <div>
-                    <h4>Lo que Bartez sabe de este cliente</h4>
+                    <h4>Lo que {marca.corto} sabe de este cliente</h4>
                     <p>Queda guardado y lo usan los seguimientos, el correo, WhatsApp y el chat.</p>
                 </div>
                 <div className="segmentos" role="tablist" aria-label="Memoria">
@@ -138,7 +139,7 @@ function PestanaInforme(p: Props) {
         return (
             <p className="mem-vacio">
                 {p.generando
-                    ? 'Bartez está leyendo la historia del cliente…'
+                    ? `${marca.corto} está leyendo la historia del cliente…`
                     : <>Todavía no hay informe. Tocá <strong>Generar informe</strong>: queda guardado y después se actualiza solo cada noche si hubo movimiento.</>}
             </p>
         );
@@ -208,7 +209,7 @@ function PestanaNotas(p: {
     }
 
     async function borrar(n: NotaCliente) {
-        if (!window.confirm('¿Borrar esta nota? Bartez deja de tenerla en cuenta.')) return;
+        if (!window.confirm(`¿Borrar esta nota? ${marca.corto} deja de tenerla en cuenta.`)) return;
         p.limpiarError();
         try {
             await borrarNotaCliente(n.id);
@@ -224,7 +225,7 @@ function PestanaNotas(p: {
                     value={p.borrador}
                     onChange={(e) => p.setBorrador(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void guardar(); } }}
-                    placeholder="ej: me llamó ayer, quiere 10 notebooks para el 15/10 y paga a 30 días."
+                    placeholder={marca.ejemploNota}
                     rows={3}
                 />
                 <div className="mem-fila">
@@ -232,9 +233,9 @@ function PestanaNotas(p: {
                         {largo > NOTA_LARGA ? (
                             <span className={pasado ? 'mem-largo pasado' : 'mem-largo'}>
                                 {largo.toLocaleString('es-AR')} de {MAX_CHARS_NOTA.toLocaleString('es-AR')} caracteres
-                                {pasado ? ' · es demasiado largo: guardalo en un .txt y subilo en Documentos.' : ' · es largo: Bartez lo guarda entero y le hace un resumen.'}
+                                {pasado ? ' · es demasiado largo: guardalo en un .txt y subilo en Documentos.' : ` · es largo: ${marca.corto} lo guarda entero y le hace un resumen.`}
                             </span>
-                        ) : 'Lo que Bartez no ve: llamadas, acuerdos, precios pactados o una conversación de WhatsApp pegada entera. Si redactás o pedís el informe con algo escrito acá, también se guarda.'}
+                        ) : `Lo que ${marca.corto} no ve: llamadas, acuerdos, precios pactados o una conversación de WhatsApp pegada entera. Si redactás o pedís el informe con algo escrito acá, también se guarda.`}
                     </span>
                     <button type="button" className="btn-primario chico" onClick={guardar} disabled={!p.borrador.trim() || guardando || pasado}>
                         {guardando ? 'Guardando…' : 'Guardar nota'}
@@ -267,13 +268,13 @@ function TextoNota({ nota }: { nota: NotaCliente }) {
         <>
             {nota.resumen ? (
                 <div className="mem-nota-resumen">
-                    <span className="mem-nota-etq">Resumen de Bartez</span>
+                    <span className="mem-nota-etq">Resumen de {marca.corto}</span>
                     <p>{nota.resumen}</p>
                 </div>
             ) : (
                 <>
                     <p>{nota.texto.slice(0, 280).trimEnd()}…</p>
-                    {notaResumiendose(nota) && <div className="mem-estado leyendo">Bartez la está resumiendo…</div>}
+                    {notaResumiendose(nota) && <div className="mem-estado leyendo">{marca.corto} la está resumiendo…</div>}
                 </>
             )}
             <details className="mem-resumen">
@@ -344,7 +345,7 @@ function PestanaDocumentos(p: {
         const extra = q?.origen === 'documento'
             ? (cerrado ? ' Su presupuesto queda en el Cotizador porque ya está marcado como ' + (q.estado === 'ganada' ? 'ganado.' : 'perdido.') : ' Su presupuesto deja de sumar a Cotizado.')
             : '';
-        if (!window.confirm(`¿Borrar "${d.nombre}"? Se borra el archivo y Bartez deja de tenerlo en cuenta.${extra}`)) return;
+        if (!window.confirm(`¿Borrar "${d.nombre}"? Se borra el archivo y ${marca.corto} deja de tenerlo en cuenta.${extra}`)) return;
         p.limpiarError();
         try {
             await borrarDocumentoCliente(d.id);
@@ -370,7 +371,7 @@ function PestanaDocumentos(p: {
                     />
                     Subir documento
                 </label>
-                <span className="mem-ayuda">o arrastralo acá · PDF, fotos, Excel, Word o texto · hasta {MAX_MB_DOCUMENTO} MB. Bartez lo lee y guarda lo importante.</span>
+                <span className="mem-ayuda">o arrastralo acá · PDF, fotos, Excel, Word o texto · hasta {MAX_MB_DOCUMENTO} MB. {marca.corto} lo lee y guarda lo importante.</span>
             </div>
 
             {p.documentos.length === 0 && subiendo.length === 0 ? (
@@ -396,7 +397,7 @@ function PestanaDocumentos(p: {
                                     {d.tamano_bytes != null && <span>{peso(d.tamano_bytes)}</span>}
                                     <span>{fechaHora(d.creado_en)}</span>
                                 </div>
-                                {d.estado === 'procesando' && <div className="mem-estado leyendo">Bartez lo está leyendo…</div>}
+                                {d.estado === 'procesando' && <div className="mem-estado leyendo">{marca.corto} lo está leyendo…</div>}
                                 {d.estado === 'error' && (
                                     <div className="mem-estado falla">
                                         No se pudo leer{d.error ? `: ${d.error}` : ''}.{' '}
@@ -413,7 +414,7 @@ function PestanaDocumentos(p: {
                                 )}
                                 {d.estado === 'listo' && d.resumen && (
                                     <details className="mem-resumen">
-                                        <summary>Lo que entendió Bartez</summary>
+                                        <summary>Lo que entendió {marca.corto}</summary>
                                         <div className="markdown-simple">{formatearMarkdown(d.resumen)}</div>
                                     </details>
                                 )}
