@@ -78,7 +78,7 @@ test('certificado: pedido, revisión, cifrado y firma que openssl acepta', () =>
     execFileSync('openssl', ['x509', '-req', '-in', ruta('p.csr'), '-signkey', ruta('k.pem'), '-days', '30', '-out', ruta('c.crt')], { stdio: 'ignore' });
     const cert = execFileSync('cat', [ruta('c.crt')], { encoding: 'utf8' });
     assert.equal(revisarCertificado(cert, clavePem, '30714821802').ok, true);
-    assert.equal(revisarCertificado(cert, clavePem, '20217744246').ok, false);
+    assert.equal(revisarCertificado(cert, clavePem, '20111111112').ok, false);
     assert.equal(revisarCertificado(cert, generarPedido({ cuit: '30714821802', razonSocial: 'x', alias: 'y' }).clavePem, '30714821802').ok, false);
     const guardada = cifrar(clavePem);
     assert.ok(!guardada.includes('PRIVATE'));
