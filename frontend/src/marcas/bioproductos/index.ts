@@ -11,6 +11,7 @@ export const marca: Marca = {
         { id: 'home', label: 'Inicio' }, { id: 'acciones', label: 'Aprobar' }, { id: 'cotizador', label: 'Cotizador' },
         { id: 'facturacion', label: 'Facturación' }, { id: 'seguimientos', label: 'Clientes' },
     ],
+    inicio: 'recorrido',
     modulos: { publicidad: false, whatsapp: false, notion: false }, facturacion: 'arca', proveedoresPorApi: false,
     ejemplosChat: [
         '¿Qué tengo pendiente hoy?',

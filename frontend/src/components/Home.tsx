@@ -83,7 +83,7 @@ function textoPeriodo(p: Periodo, r: { desde: string; hasta: string }): string {
     return `· ${NOMBRE_PERIODO[p.tipo].toLowerCase()}`;
 }
 
-function TarjetaMes({ p, irA }: { p: Pulso; irA: (t: IrA) => void }) {
+export function TarjetaMes({ p, irA }: { p: Pulso; irA: (t: IrA) => void }) {
     const [principal, setPrincipal] = useState<Principal>(leerPrincipal);
     const [periodo, setPeriodoState] = useState<Periodo>(leerPeriodo);
     const [datos, setDatos] = useState<PeriodoKpis | null>(null);
@@ -303,7 +303,7 @@ function PanelHoy({ r, irA }: { r: ResumenHoy; irA: (t: IrA) => void }) {
 
 // ---------- Ganado y perdido por mes ----------
 
-function Flujo({ meses }: { meses: Mapa['meses'] }) {
+export function Flujo({ meses }: { meses: Mapa['meses'] }) {
     const [foco, setFoco] = useState<number | null>(null);
     const total = meses.reduce((s, m) => s + m.ganado_usd, 0);
     const max = Math.max(1, ...meses.map((m) => Math.max(m.ganado_usd, m.perdido_usd)));

@@ -13,6 +13,8 @@ export interface Marca {
     etiquetaAI: boolean;        // muestra "AI" al lado del logo
     // Menú arriba en vez de al costado: estas secciones a la vista y el resto en "Más".
     menuArriba?: Array<{ id: string; label: string }>;
+    // 'recorrido': el Inicio es un mapa de la consulta al cobro. Sin definir, el mapa de asistentes.
+    inicio?: 'recorrido';
     modulos: { publicidad: boolean; whatsapp: boolean; notion: boolean };
     facturacion: 'asimov' | 'arca';
     proveedoresPorApi: boolean; // false = lista de precios propia

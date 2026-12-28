@@ -46,6 +46,7 @@ Railway Hobby no deja salir correo por SMTP: hace falta Resend con el dominio ve
 Proyecto nuevo con este repositorio, raíz `frontend`, comando `npm run build`, salida `dist` y dos variables:
 `VITE_EMPRESA=bioproductos` y `VITE_BACKEND_URL` (la dirección de Railway, sin barra al final).
 El menú de Bio Productos va arriba (`menuArriba` en `frontend/src/marcas/bioproductos/index.ts`) y su aspecto está en `tema.css`; el de Bartez sigue al costado.
+Su Inicio (`inicio: 'recorrido'`) es el mapa de la consulta al cobro; lo ganado y el año mes a mes están en Rendimiento.
 
 ## 4. Formulario de la web
 

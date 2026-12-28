@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Home } from './components/Home.tsx';
+import { InicioRecorrido } from './components/inicio/InicioRecorrido.tsx';
 import { Chat } from './components/Chat.tsx';
 import { Acciones } from './components/Acciones.tsx';
 import { Asistentes } from './components/Asistentes.tsx';
@@ -253,12 +254,12 @@ export function App() {
             </aside>}
 
             <main className="contenido">
-                {tab === 'home' && <Home irA={(t) => setTab(t)} />}
+                {tab === 'home' && (marca.inicio === 'recorrido' ? <InicioRecorrido irA={(t) => setTab(t)} /> : <Home irA={(t) => setTab(t)} />)}
                 {tab === 'chat' && <Chat />}
                 {tab === 'acciones' && <Acciones />}
                 {tab === 'prospeccion' && <Prospeccion />}
                 {tab === 'asistentes' && <Asistentes />}
-                {tab === 'rendimiento' && <Rendimiento key={secRend} inicial={secRend} />}
+                {tab === 'rendimiento' && <Rendimiento key={secRend} inicial={secRend} irA={(t) => setTab(t)} />}
                 {tab === 'seguimientos' && <Seguimientos irA={(t) => setTab(t)} />}
                 {tab === 'cotizador' && <Cotizador />}
                 {tab === 'whatsapp' && <WhatsApp />}

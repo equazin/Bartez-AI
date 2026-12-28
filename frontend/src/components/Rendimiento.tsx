@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { Dashboard } from './Dashboard.tsx';
 import { Analitica } from './Analitica.tsx';
 import { Bitacora } from './Bitacora.tsx';
+import { NumerosDelMes } from './inicio/NumerosDelMes.tsx';
+import { marca } from '@marca';
 import { PruebaModelos } from './PruebaModelos.tsx';
 
 export type SeccionRendimiento = 'hoy' | 'informes' | 'bitacora' | 'modelos';
@@ -16,7 +18,7 @@ const SECCIONES: Array<{ id: SeccionRendimiento; etq: string; sub: string }> = [
     { id: 'modelos', etq: 'Prueba de modelos', sub: 'Tus correos reales, repetidos con el modelo de antes y el nuevo.' },
 ];
 
-export function Rendimiento({ inicial = 'hoy' }: { inicial?: SeccionRendimiento }) {
+export function Rendimiento({ inicial = 'hoy', irA }: { inicial?: SeccionRendimiento; irA: (t: 'acciones' | 'cotizador') => void }) {
     const [seccion, setSeccion] = useState<SeccionRendimiento>(inicial);
     const actual = SECCIONES.find((x) => x.id === seccion)!;
     return (
@@ -35,6 +37,7 @@ export function Rendimiento({ inicial = 'hoy' }: { inicial?: SeccionRendimiento 
                 </div>
             </div>
             <div className="rend-contenido">
+                {seccion === 'hoy' && marca.inicio === 'recorrido' && <NumerosDelMes irA={irA} />}
                 {seccion === 'hoy' && <Dashboard />}
                 {seccion === 'informes' && <Analitica />}
                 {seccion === 'bitacora' && <Bitacora />}

@@ -7,9 +7,10 @@ import {
     type CobroArca, type ConfigArca, type FacturaArca, type PedidoArca, type ResumenArca,
 } from '../api/arca.ts';
 import { ErrorApi } from '../api/client.ts';
+import { olvidarVistaPedida, vistaPedida, type VistaFacturacion } from '../lib/facturacion.ts';
 import { ConfigFiscal } from './arca/ConfigFiscal.tsx';
 
-type Vista = 'emitidas' | 'cobranzas' | 'config';
+type Vista = VistaFacturacion;
 const VISTAS: Array<[Vista, string]> = [['emitidas', 'Facturas'], ['cobranzas', 'Cobranzas'], ['config', 'Datos y ARCA']];
 const ALICUOTAS = [21, 10.5, 27, 5, 2.5];
 
@@ -30,7 +31,8 @@ const ESTADO: Record<string, { texto: string; clase: string }> = {
 };
 
 export function FacturacionArca() {
-    const [vista, setVista] = useState<Vista>('emitidas');
+    const [vista, setVista] = useState<Vista>(vistaPedida);
+    useEffect(olvidarVistaPedida, []);
     const [mes, setMes] = useState(() => hoy().slice(0, 7));
     const [r, setR] = useState<ResumenArca | null>(null);
     const [cfg, setCfg] = useState<ConfigArca | null>(null);
