@@ -55,7 +55,7 @@ const app = Fastify({ logger: true, trustProxy: true });
 // cualquier web que abras en el navegador use tu backend local.
 const origenesPermitidos = [
     /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
-    'https://equazin.github.io',
+    ...(E.id === 'bartez' ? ['https://equazin.github.io'] : []),
     ...(process.env.FRONTEND_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
     ...origenesWeb(),
 ];

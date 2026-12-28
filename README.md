@@ -4,6 +4,12 @@ Sistema interno multi-agente para gestión del negocio. Panel único con chat + 
 
 **Plan completo del sistema**: [Bartez AI — Plan del sistema multi-agente](https://claude.ai/code/artifact/22edc8c7-fec7-4c94-9660-cee55acc111a)
 
+## Más de una empresa
+
+El mismo código atiende a otras empresas, cada una en su propia instancia (base, servidor, casilla y panel aparte). La
+elige `EMPRESA` en el backend y `VITE_EMPRESA` al compilar el panel; sin definir es Bartez. Los perfiles están en
+`backend/src/config/perfiles` y `frontend/src/marcas`. Bio Productos: [docs/BIO-PRODUCTOS.md](docs/BIO-PRODUCTOS.md).
+
 ## Estado
 
 **Fase 1 en construcción** — panel base + asistente de Correo + asistente de Notion + orquestador mínimo + bitácora.
